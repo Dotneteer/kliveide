@@ -16,7 +16,6 @@ import { SmallIconButton } from "@renderer/controls/IconButton";
 import { KeyHandler } from "@renderer/controls/generic/KeyHandler";
 import { ToolbarSeparator } from "@renderer/controls/ToolbarSeparator";
 import { Column } from "@renderer/controls/layout/Column";
-import { Panel } from "@renderer/controls/layout/Panel";
 import { useT } from "@common/i18n/useT";
 
 /* --- M2: `ch`, not px. The help's keys ("Shift+Tab", "Space/Enter") */
@@ -105,6 +104,13 @@ export const PaletteEditor = ({
     refreshContents();
   }, [version, selectedIndex, palette, transparencyIndex]);
 
+  // --- Add an edit step to the stack; the undone steps above the current one can no longer be redone
+  const pushEdit = (edit: EditInfo) => {
+    const steps = [...editStack.slice(0, editStackIndex + 1), edit];
+    setEditStack(steps);
+    setEditStackIndex(steps.length - 1);
+  };
+
   // --- Update the color value of the selected index
   const updateColorValue = (r: number, g: number, b: number, priority: boolean) => {
     const oldColorValue = palette[selectedIndex];
@@ -117,23 +123,12 @@ export const PaletteEditor = ({
     if (oldColorValue === colorValue) {
       return;
     }
-    // --- Add the edit step to the stack
-    if (editStack.length === 0) {
-      setEditStack([
-        { type: "color", index: selectedIndex, oldValue: oldColorValue, newValue: colorValue }
-      ]);
-      setEditStackIndex(0);
-    } else {
-      const clonedStack = editStack.slice(0);
-      clonedStack.push({
-        type: "color",
-        index: selectedIndex,
-        oldValue: oldColorValue,
-        newValue: colorValue
-      });
-      setEditStack(clonedStack);
-      setEditStackIndex(clonedStack.length - 1);
-    }
+    pushEdit({
+      type: "color",
+      index: selectedIndex,
+      oldValue: oldColorValue,
+      newValue: colorValue
+    });
     onUpdated?.(palette, transparencyIndex);
   };
 
@@ -142,28 +137,7 @@ export const PaletteEditor = ({
       return;
     }
 
-    // --- Add the edit step to the stack
-    if (editStack.length === 0) {
-      setEditStack([
-        {
-          type: "transparency",
-          index: index,
-          oldValue: transparencyIndex,
-          newValue: index
-        }
-      ]);
-      setEditStackIndex(0);
-    } else {
-      const clonedStack = editStack.slice(0);
-      clonedStack.push({
-        type: "transparency",
-        index: index,
-        oldValue: transparencyIndex,
-        newValue: index
-      });
-      setEditStack(clonedStack);
-      setEditStackIndex(clonedStack.length - 1);
-    }
+    pushEdit({ type: "transparency", index, oldValue: transparencyIndex, newValue: index });
     setTransparencyIndex(index);
     onUpdated?.(palette, index);
   };
@@ -182,6 +156,8 @@ export const PaletteEditor = ({
     setEditStackIndex(editStackIndex - 1);
     setSelectedIndex(edit.index);
     setVersion(version + 1);
+    // --- The restored value goes to the file, as the edit did
+    onUpdated?.(palette, edit.type === "transparency" ? edit.oldValue : transparencyIndex);
   };
 
   // --- Implement Redo operation
@@ -198,6 +174,8 @@ export const PaletteEditor = ({
     setEditStackIndex(editStackIndex + 1);
     setSelectedIndex(edit.index);
     setVersion(version + 1);
+    // --- The restored value goes to the file, as the edit did
+    onUpdated?.(palette, edit.type === "transparency" ? edit.newValue : transparencyIndex);
   };
 
   // --- Handle common keys
@@ -255,129 +233,129 @@ export const PaletteEditor = ({
           )}
         </KeyHandler>
       </Row>
-      <Panel xclass={styles.editorPanel}>
-        <Row>
-          <div className={styles.editorArea}>
-            <Row>
-              <div className={styles.colorBar} style={{ backgroundColor: selectedColor }}>
-                {selectedIndex != undefined && (
-                  <span style={{ color: midColor }}>{t("panels.next.palette.color", {
-                    hex: toHexa2(selectedIndex),
-                    index: selectedIndex.toString(10)
-                  })}</span>
-                )}
-                {selectedIndex == undefined && <Label text={t("panels.next.palette.noColor")} />}
-              </div>
-            </Row>
-            <Row xclass={styles.colorRow}>
-              <ColorScale
-                level={selectedR}
-                onLevelChanged={(level) => {
-                  setSelectedR(level);
-                  updateColorValue(level, selectedG, selectedB, priority);
-                }}
-                onOtherKey={handleCommonKeys}
-              >
-                <div
-                  className={classnames(styles.colorScaleLabel, styles.colorScaleLabelRed)}
-                >
-                  {t("panels.next.palette.red")}
-                </div>
-                {levels9.map((level) => (
-                  <ColorItem
-                    key={level}
-                    component="R"
-                    level={level}
-                    allowSelection={selectedIndex !== undefined}
-                    selected={selectedR === level}
-                    onSelected={() => updateColorValue(level, selectedG, selectedB, priority)}
-                  />
-                ))}
-              </ColorScale>
-              <ColorScale
-                level={selectedG}
-                onLevelChanged={(level) => {
-                  setSelectedG(level);
-                  updateColorValue(selectedR, level, selectedB, priority);
-                }}
-                onOtherKey={handleCommonKeys}
-              >
-                <div
-                  className={classnames(styles.colorScaleLabel, styles.colorScaleLabelGreen)}
-                >
-                  {t("panels.next.palette.green")}
-                </div>
-                {levels9.map((level) => (
-                  <ColorItem
-                    key={level}
-                    component="G"
-                    level={level}
-                    allowSelection={selectedIndex !== undefined}
-                    selected={selectedG === level}
-                    onSelected={() => updateColorValue(selectedR, level, selectedB, priority)}
-                  />
-                ))}
-              </ColorScale>
-              <ColorScale
-                level={selectedB}
-                onLevelChanged={(level) => {
-                  setSelectedB(level);
-                  updateColorValue(selectedR, selectedG, level, priority);
-                }}
-                onOtherKey={handleCommonKeys}
-              >
-                <div
-                  className={classnames(styles.colorScaleLabel, styles.colorScaleLabelBlue)}
-                >
-                  {t("panels.next.palette.blue")}
-                </div>
-                {levels9.map((level) => (
-                  <ColorItem
-                    key={level}
-                    component="B"
-                    level={level}
-                    allowSelection={selectedIndex !== undefined}
-                    selected={selectedB === level}
-                    onSelected={() => updateColorValue(selectedR, selectedG, level, priority)}
-                  />
-                ))}
-              </ColorScale>
-            </Row>
-            <Column xclass={styles.trIndex}>
-              <Facts labelWidth={HELP_LABEL_WIDTH}>
-              <Fact label={t("panels.next.palette.help.clickPalette")}>{t("panels.next.palette.help.selectColor")}</Fact>
-              <Fact label={t("panels.next.palette.help.clickChannel")}>{t("panels.next.palette.help.selectChannel")}</Fact>
-              <Fact label={t("panels.next.palette.help.arrows")}>{t("panels.next.palette.help.changeSelection")}</Fact>
-              <Fact label={t("panels.next.palette.help.key8")}>{t("panels.next.palette.help.use8bit")}</Fact>
-              <Fact label={t("panels.next.palette.help.key9")}>{t("panels.next.palette.help.use9bit")}</Fact>
-              <Fact label={t("panels.next.palette.help.spaceEnter")}>{t("panels.next.palette.help.togglePriority")}</Fact>
-              {allowTransparencySelection && (
-                <Fact label={t("panels.next.palette.help.keyTC")}>{t("panels.next.palette.help.setResetTransparency")}</Fact>
+      {/* --- No `Panel` here: the file panel around the editor scrolls. A second, full-height one below
+             the toolbar overflowed it by the toolbar's height, so its scrollbar never went away */}
+      <div className={styles.editorPanel}>
+        <div className={styles.editorArea}>
+          <Row>
+            <div className={styles.colorBar} style={{ backgroundColor: selectedColor }}>
+              {selectedIndex != undefined && (
+                <span style={{ color: midColor }}>{t("panels.next.palette.color", {
+                  hex: toHexa2(selectedIndex),
+                  index: selectedIndex.toString(10)
+                })}</span>
               )}
-              <Fact label={t("panels.next.palette.help.shiftTab")}>{t("panels.next.palette.help.moveFocus")}</Fact>
-              </Facts>
-            </Column>
-          </div>
-          <NextPaletteViewer
-            palette={palette}
-            /* 2.2ch + 16*29 = 477px, i.e. the 480px `Column` this panel used to reserve. */
-            cellSize={29}
-            transparencyIndex={transparencyIndex}
-            usePriority={true}
-            allowSelection={true}
-            onSelection={(index) => {
-              setSelectedIndex(index);
-              onChange?.(index);
-            }}
-            onPriority={() => {
-              setPriority(!priority);
-              updateColorValue(selectedR, selectedG, selectedB, !priority);
-            }}
-            selectedIndex={selectedIndex}
-            onOtherKey={handleCommonKeys}
-          />
-        </Row>
-      </Panel>
+              {selectedIndex == undefined && <Label text={t("panels.next.palette.noColor")} />}
+            </div>
+          </Row>
+          <Row xclass={styles.colorRow}>
+            <ColorScale
+              level={selectedR}
+              onLevelChanged={(level) => {
+                setSelectedR(level);
+                updateColorValue(level, selectedG, selectedB, priority);
+              }}
+              onOtherKey={handleCommonKeys}
+            >
+              <div
+                className={classnames(styles.colorScaleLabel, styles.colorScaleLabelRed)}
+              >
+                {t("panels.next.palette.red")}
+              </div>
+              {levels9.map((level) => (
+                <ColorItem
+                  key={level}
+                  component="R"
+                  level={level}
+                  allowSelection={selectedIndex !== undefined}
+                  selected={selectedR === level}
+                  onSelected={() => updateColorValue(level, selectedG, selectedB, priority)}
+                />
+              ))}
+            </ColorScale>
+            <ColorScale
+              level={selectedG}
+              onLevelChanged={(level) => {
+                setSelectedG(level);
+                updateColorValue(selectedR, level, selectedB, priority);
+              }}
+              onOtherKey={handleCommonKeys}
+            >
+              <div
+                className={classnames(styles.colorScaleLabel, styles.colorScaleLabelGreen)}
+              >
+                {t("panels.next.palette.green")}
+              </div>
+              {levels9.map((level) => (
+                <ColorItem
+                  key={level}
+                  component="G"
+                  level={level}
+                  allowSelection={selectedIndex !== undefined}
+                  selected={selectedG === level}
+                  onSelected={() => updateColorValue(selectedR, level, selectedB, priority)}
+                />
+              ))}
+            </ColorScale>
+            <ColorScale
+              level={selectedB}
+              onLevelChanged={(level) => {
+                setSelectedB(level);
+                updateColorValue(selectedR, selectedG, level, priority);
+              }}
+              onOtherKey={handleCommonKeys}
+            >
+              <div
+                className={classnames(styles.colorScaleLabel, styles.colorScaleLabelBlue)}
+              >
+                {t("panels.next.palette.blue")}
+              </div>
+              {levels9.map((level) => (
+                <ColorItem
+                  key={level}
+                  component="B"
+                  level={level}
+                  allowSelection={selectedIndex !== undefined}
+                  selected={selectedB === level}
+                  onSelected={() => updateColorValue(selectedR, selectedG, level, priority)}
+                />
+              ))}
+            </ColorScale>
+          </Row>
+          <Column xclass={styles.trIndex}>
+            <Facts labelWidth={HELP_LABEL_WIDTH}>
+            <Fact label={t("panels.next.palette.help.clickPalette")}>{t("panels.next.palette.help.selectColor")}</Fact>
+            <Fact label={t("panels.next.palette.help.clickChannel")}>{t("panels.next.palette.help.selectChannel")}</Fact>
+            <Fact label={t("panels.next.palette.help.arrows")}>{t("panels.next.palette.help.changeSelection")}</Fact>
+            <Fact label={t("panels.next.palette.help.key8")}>{t("panels.next.palette.help.use8bit")}</Fact>
+            <Fact label={t("panels.next.palette.help.key9")}>{t("panels.next.palette.help.use9bit")}</Fact>
+            <Fact label={t("panels.next.palette.help.spaceEnter")}>{t("panels.next.palette.help.togglePriority")}</Fact>
+            {allowTransparencySelection && (
+              <Fact label={t("panels.next.palette.help.keyTC")}>{t("panels.next.palette.help.setResetTransparency")}</Fact>
+            )}
+            <Fact label={t("panels.next.palette.help.shiftTab")}>{t("panels.next.palette.help.moveFocus")}</Fact>
+            </Facts>
+          </Column>
+        </div>
+        <NextPaletteViewer
+          palette={palette}
+          /* 2.2ch + 16*29 = 477px, i.e. the 480px `Column` this panel used to reserve. */
+          cellSize={29}
+          transparencyIndex={transparencyIndex}
+          usePriority={true}
+          allowSelection={true}
+          onSelection={(index) => {
+            setSelectedIndex(index);
+            onChange?.(index);
+          }}
+          onPriority={() => {
+            setPriority(!priority);
+            updateColorValue(selectedR, selectedG, selectedB, !priority);
+          }}
+          selectedIndex={selectedIndex}
+          onOtherKey={handleCommonKeys}
+        />
+      </div>
     </>
   ) : null;
 };

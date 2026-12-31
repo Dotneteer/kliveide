@@ -192,11 +192,51 @@
   },
   "panels.next.palette.undo": "Undo",
   "@panels.next.palette.undo": {
-    "context": "Tooltip of the undo button of the ZX Spectrum Next palette (.pal/.npl) editor."
+    "context": "Tooltip of the undo button of the ZX Spectrum Next palette (.pal/.npl/.nxp) editor."
   },
   "panels.next.palette.redo": "Redo",
   "@panels.next.palette.redo": {
-    "context": "Tooltip of the redo button of the ZX Spectrum Next palette (.pal/.npl) editor."
+    "context": "Tooltip of the redo button of the ZX Spectrum Next palette (.pal/.npl/.nxp) editor."
+  },
+  "panels.next.palette.readOnly": "Read-only",
+  "@panels.next.palette.readOnly": {
+    "context": "Badge in the bar above a ZX Spectrum Next palette file (.nxp) while it is shown without editing.",
+    "maxChars": 12
+  },
+  "panels.next.palette.nxpBar": "Palette file",
+  "@panels.next.palette.nxpBar": {
+    "context": "Accessible name (screen readers only) of the bar above a palette file (.nxp): what the file holds and the option to edit it."
+  },
+  "panels.next.palette.fullTitle": "9-bit palette (RGB333)",
+  "@panels.next.palette.fullTitle": {
+    "context": "Title in the bar of a 512-byte .nxp palette file: its colours have 9 bits (3 red, 3 green, 3 blue). RGB333 is the format's name; keep it."
+  },
+  "panels.next.palette.allowEditing": "Allow editing: every change is saved to the file as you make it",
+  "@panels.next.palette.allowEditing": {
+    "context": "Check box in the bar above a 512-byte .nxp palette file, which opens read-only. Ticking it opens the palette editor; there is no Save command, each change is written to the file at once."
+  },
+  "panels.next.palette.rgb332Title": "8-bit palette (RGB332)",
+  "@panels.next.palette.rgb332Title": {
+    "context": "Title in the read-only bar of a 256-byte .nxp palette file: its colours have 8 bits (3 red, 3 green, 2 blue). RGB332 is the format's name; keep it."
+  },
+  "panels.next.palette.rgb332Detail": "256 colors of one byte; only 512-byte .nxp files can be edited",
+  "@panels.next.palette.rgb332Detail": {
+    "context": "Detail after the title in the read-only bar of a 256-byte .nxp palette file: what the file holds, and why it cannot be edited."
+  },
+  "panels.next.palette.fourBitTitle": "16-color palette",
+  "@panels.next.palette.fourBitTitle": {
+    "context": "Title in the read-only bar of a 32-byte .nxp palette file, which holds the 16 colours of a 4-bit picture."
+  },
+  "panels.next.palette.fourBitDetail": "16 colors of two bytes; only 512-byte .nxp files can be edited",
+  "@panels.next.palette.fourBitDetail": {
+    "context": "Detail after the title in the read-only bar of a 32-byte .nxp palette file: what the file holds, and why it cannot be edited."
+  },
+  "panels.next.palette.nxpWrongSize": "This file has {size, plural, one {# byte} other {# bytes}}. An .nxp palette file has 512 bytes (256 colors of two bytes), 256 bytes (256 colors of one byte) or 32 bytes (16 colors of two bytes).",
+  "@panels.next.palette.nxpWrongSize": {
+    "context": "Error shown in place of the palette editor when an .nxp palette file's size matches none of the three variants.",
+    "placeholders": {
+      "size": "The file's size in bytes"
+    }
   },
   "panels.next.palette.transparencyColor": "Transparency Color:",
   "@panels.next.palette.transparencyColor": {

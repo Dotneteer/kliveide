@@ -27,6 +27,7 @@ import {
   SL2_VIEWER,
   PAL_EDITOR,
   NPL_EDITOR,
+  NXP_EDITOR,
   NXI_EDITOR,
   SPR_EDITOR,
   VID_VIEWER,
@@ -935,6 +936,11 @@ export const documentPanelRegistry: DocumentRendererInfo[] = [
     icon: "palette"
   },
   {
+    id: NXP_EDITOR,
+    renderer: createPalFileEditorPanel,
+    icon: "palette"
+  },
+  {
     id: NXI_EDITOR,
     renderer: createLayer2FileViewerPanel,
     icon: "layers"
@@ -1539,6 +1545,15 @@ export const fileTypeRegistry: FileTypeEditor[] = [
     pattern: ".npl",
     ignoreCase: true,
     editor: NPL_EDITOR,
+    icon: "palette",
+    isBinary: true,
+    openPermanent: true
+  },
+  {
+    matchType: "ends",
+    pattern: ".nxp",
+    ignoreCase: true,
+    editor: NXP_EDITOR,
     icon: "palette",
     isBinary: true,
     openPermanent: true

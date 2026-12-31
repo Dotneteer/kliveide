@@ -1379,6 +1379,15 @@ file viewers' root type (`--monospace-font` at `--panel-font-size`), so the two 
 family. A snapshot that should outlive the machine freezes its **palette** with its bytes and says so
 in the palette's header ("as taken").
 
+A **file that opens read-only** (`.nxp` palettes, `NxpPaletteView`) takes the same bar. If it can be
+edited, the bar carries a `Check` whose label says what editing does to the file, visible before it is
+ticked, not in a tooltip; if it cannot, the bar's detail says why. The read-only state renders the
+viewer without the editor, so no save path exists to guard. The choice to edit lasts for the session:
+view states are saved with the project, so a plain flag there would reopen the file editable.
+
+**An editor inside `GenericFilePanel` brings no `Panel` of its own.** The file panel already scrolls; a
+second full-height one under a toolbar overflows by the toolbar's height, and its scrollbar never goes.
+
 The same holds for an annotated listing shown read-only (a shipped ROM sidecar in the ROM annotation
 editor): its one-line statement of what the file is replaces the editing chrome (no **New entries**
 toggle, no to-do stepping), and the annotation editor raises **no warning glyph** for it. That glyph
