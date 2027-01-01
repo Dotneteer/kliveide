@@ -764,10 +764,17 @@ static uint32_t zxnextCpuExecuteInstruction(void) {
    * the DivMMC during the ISR, and the RETI then fetched the DivMMC ROM's own $0008 (`jp $0512`, the
    * HL-based esxDOS entry) instead of ROM 3's `ld hl,(CH_ADD)` that starts the delayed, IX-based entry -
    * which sent every following F_READ to the caller's HL (nxmodplayer overwrote its own code page).
+   * While the Multiface is paged in, its memory supplies the fetch and no entry or exit point is decoded
+   * (`sram_pre_override` = "000", so `sram_divmmc_automap_en` and `_rom3_en` are 0: zxnext.vhd ~2984,
+   * ~3092). The Multiface ROM's own code runs through $04D7; an automap armed there outlived the
+   * Multiface's RETN, which does not reach the DivMMC, and its hold refused every later Multiface NMI.
    * The manual conmem check is not an entry point and still runs every instruction.
    */
-  if (nmiSignal || intTaken || !zxnextCpuDivMmcEntryCandidate(pcBefore)) zxDivMmcCheckManualConmem();
-  else zxDivMmcBeforeOpcodeFetch(pcBefore);
+  if (nmiSignal || intTaken || !zxnextCpuDivMmcEntryCandidate(pcBefore) || zxnextMultifaceIsPaged()) {
+    zxDivMmcCheckManualConmem();
+  } else {
+    zxDivMmcBeforeOpcodeFetch(pcBefore);
+  }
   /* An NMI acknowledge fetches no opcode; the state machine steps at real opcode fetches only. */
   if (!nmiSignal) zxnextNmiBeforeOpcodeFetch(pcBefore);
   z80SetSigNmi(nmiSignal);

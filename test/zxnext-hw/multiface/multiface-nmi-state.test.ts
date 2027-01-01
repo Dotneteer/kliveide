@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { createSession, type NextTestSession, readNextRom } from "../../harness/zxnext";
+import { createSession, forEachProfile, type NextTestSession, readNextRom } from "../../harness/zxnext";
 
 /*
- * Multiface NMI state, page-in rules and memory priority (catalogue MF-008 - MF-012). Ported from the
+ * Multiface NMI state, page-in rules and memory priority (catalogue MF-008 - MF-013). Ported from the
  * hardware-visible cases of the device-level `test/zxnext/MultifaceDevice.test.ts` (writeEnablePort /
  * writeDisablePort clear nmiActive, readEnablePort without nmiActive, onFetch0066 without nmiActive,
  * "D5: enable gating") and `test/zxnext/MultifaceMemory.test.ts` (write priority over DivMMC); the rest
@@ -26,6 +26,8 @@ import { createSession, type NextTestSession, readNextRom } from "../../harness/
  *   the Multiface's port enable: the CPU still takes the NMI, to the normal ROM.
  * - zxnext.vhd ~2980-2990: while the Multiface is paged in, $2000-$3FFF is its RAM for reads *and*
  *   writes, above DivMMC's conmem mapping.
+ *   There `sram_pre_override` is "000", so `sram_divmmc_automap_en` / `_rom3_en` (~3092-3093) are 0: a fetch
+ *   from the Multiface is no DivMMC entry or exit point, whatever ROM is selected under it.
  * - zxnext.vhd ~4287-4299: MF+3 enable-port reads by A15-A12, $7xxx = $7FFD, $Exxx $EFF7 bits 3-2.
  */
 
@@ -182,5 +184,54 @@ describe("Multiface NMI state", () => {
     expect(s.registers().pc, "nmi_assert_mf ignores the Multiface enable").toBe(0x0066);
     s.step(1);
     expect(Array.from(s.peekBytes(0x0000, 16)), "held in reset: the normal ROM stays").toEqual(rom);
+  });
+
+  // --- MF-013: no DivMMC automap from the Multiface's own code ---------------------------------------
+
+  forEachProfile(undefined, (profile) => {
+    /** ROM 3 selected, every DivMMC entry point on and valid with any ROM, MF48 (its ports page without an NMI) */
+    async function automapSession(): Promise<NextTestSession> {
+      const s = await createSession({ profile });
+      await s.loadCode(" .org $8000\n di\nLoop: jr Loop");
+      setType(s, 3);
+      s.out(0x7ffd, 0x10).out(0x1ffd, 0x04).setNextReg(0x0a, s.readNextReg(0x0a) | 0x10);
+      return s.setNextReg(0xb8, 0xff).setNextReg(0xb9, 0xff).setNextReg(0xba, 0x00).setNextReg(0xbb, 0xfe);
+    }
+    const DIVMMC_ROM = -7;
+    const fetchAt = (s: NextTestSession, pc: number) => s.setRegisters({ pc, sp: 0xbff0 }).step(1);
+
+    for (const pc of [0x0008, 0x0038, 0x04c6, 0x04d7, 0x0562, 0x056a, 0x3d00]) {
+      it(`MF-013: a fetch at $${pc.toString(16).padStart(4, "0")} maps the DivMMC from ROM 3, not from the Multiface`, async () => {
+        const rom = fetchAt(await automapSession(), pc);
+        expect(rom.partition(0), "from ROM 3").toBe(DIVMMC_ROM);
+
+        const s = await automapSession();
+        s.in(0x9f);
+        expect(pagedIn(s)).toBe(true);
+        fetchAt(s, pc).in(0x1f);
+        expect(s.partition(0), "from the Multiface").not.toBe(DIVMMC_ROM);
+      });
+    }
+
+    it("MF-013: a fetch at $1FF8 from the Multiface does not unmap the DivMMC", async () => {
+      const s = fetchAt(await automapSession(), 0x04d7);
+      s.in(0x9f);
+      fetchAt(s, 0x1ff8).in(0x1f);
+      expect(s.partition(0), "still held").toBe(DIVMMC_ROM);
+      expect(fetchAt(s, 0x1ff8).partition(0), "from the DivMMC ROM itself").not.toBe(DIVMMC_ROM);
+    });
+
+    it("MF-013: the M1 button works again after a handler that ran through $04D7", async () => {
+      const s = (await automapSession()).setNextReg(0x06, 0x08);
+      for (let press = 1; press <= 3; press++) {
+        s.setRegisters({ pc: s.symbol("Loop"), sp: 0xbff0 });
+        await s.pressHotkey("F9");
+        takeNmi(s);
+        expect(pagedIn(s), `press ${press}`).toBe(true);
+        fetchAt(s, 0x04d7);
+        retn(s);
+        expect([pagedIn(s), s.registers().pc], `back after press ${press}`).toEqual([false, s.symbol("Loop")]);
+      }
+    });
   });
 });
