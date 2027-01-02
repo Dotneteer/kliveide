@@ -147,5 +147,8 @@
   "debug.wpmem.divisionByZero": "nullával való osztás",
   "debug.wpmem.memoryRead": "a memóriaolvasás nem konstans",
   "debug.wpmem.machineValue": "a gépi érték nem konstans",
-  "debug.wpmem.notConstant": "nem konstans"
+  "debug.wpmem.notConstant": "nem konstans",
+  "debug.bpGroup.interrupt": "Megszakítási megállás",
+  "debug.bpGroup.dma": "DMA-események",
+  "debug.bpGroup.palette": "Paletta"
 }
