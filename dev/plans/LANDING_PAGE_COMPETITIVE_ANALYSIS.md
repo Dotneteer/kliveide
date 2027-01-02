@@ -8,7 +8,7 @@ them. The Klive column is kept current under `AGENTS.md`'s standing rule: when a
 `dev/plans/CLOSING_THE_GAPS_PLAN.md` is implemented, update §2 (the Klive column) and §4 (the gaps) in
 the same change.
 
-Klive features are released unless marked **(after v0.73.0)**, meaning they wait in `dev/changes/` for
+Klive features are released unless marked **(after v0.74.0)**, meaning they wait in `dev/changes/` for
 the next release.
 
 ---
@@ -109,7 +109,7 @@ profiler (G5), W4 live Next inspectors (G3), W5 snapshots, state files and RZX (
 engineering depth (G7), W9 machine breadth (G9). Their detail is in §2.
 
 **Release status note** (update it to each release; the release PR's checklist asks for it):
-everything above shipped by **v0.73.0** except what §2 marks **(after v0.73.0)**. The landing page
+everything above shipped by **v0.74.0** except what §2 marks **(after v0.74.0)**. The landing page
 gates each feature and machine on the latest release tag (`docs/landing/features.ts` `since`), so it
 never claims ahead of a release.
 

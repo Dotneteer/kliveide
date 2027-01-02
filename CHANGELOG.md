@@ -5,7 +5,12 @@
 ### Highlights
 
 - **ZX Spectrum Next:** its system software is no longer part of Klive. The first time you select a
-  Next, Klive downloads it from SpecNext's official repository.
+  Next, also after updating from an earlier version, Klive offers to download it from SpecNext's
+  official repository.
+- **Klive in your language:** the whole app is translated again into Spanish, Portuguese (Brazil and
+  Portugal), German and Hungarian.
+- **`.nex` files:** each successful build saves one in your project folder, and `.savenex append` adds
+  your own data to it.
 
 ### Features
 
