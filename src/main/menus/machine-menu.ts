@@ -26,7 +26,7 @@ import { mainStore } from "@main/main-store";
 import { type MenuContext, windowInfoOf } from "./menu-context";
 import { hasVisibleItems, submenuContent, tidySeparators } from "./menu-utils";
 import { t } from "@common/i18n/i18n";
-import { nextModelsNeedingDownload } from "@main/next-sd/nextModelGate";
+import { nextModelsNeedingDownload } from "@main/next-distro/nextModelGate";
 
 /** Machine › Speed, or nothing for a machine with a fixed clock */
 export function createSpeedMenu(context: MenuContext): MenuItemConstructorOptions[] {

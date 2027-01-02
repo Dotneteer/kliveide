@@ -101,5 +101,10 @@
   "messages.sdCard.check.useDefault": "Usar o cartão predefinido",
   "messages.sdCard.check.select": "Selecionar imagem...",
   "messages.sdCard.check.continue": "Continuar mesmo assim",
-  "messages.sdCard.deleteDownloaded": "Eliminar o cartão SD {card} transferido? Um modelo que precise dele volta a transferi-lo."
+  "messages.sdCard.deleteDistribution": "Eliminar o System/Next transferido com {release}? Um modelo que precise dele volta a transferi-lo. Os cartões SD mantêm-se.\n\n{file}",
+  "messages.sdCard.deleteOldCards": "Eliminar os cartões SD que um Klive anterior transferiu? O Klive já não os usa. Os cartões que as máquinas usam mantêm-se.\n\n{files}",
+  "messages.sdCard.notMade": "Não foi possível criar o cartão SD do {model}.",
+  "messages.sdCard.notMadeDetail": "Verifique o espaço livre no disco. O Klive não conseguiu escrever este ficheiro:\n\n{file}",
+  "messages.standIn.uses": "O Klive usa o {machine} como tipo de máquina.",
+  "messages.standIn.reason": "O {model} não pode ser iniciado sem transferir o software de sistema. Para o transferir mais tarde, selecione a máquina novamente."
 }

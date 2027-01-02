@@ -28,7 +28,7 @@ import { basicProgramToInject } from "@renderer/appIde/utils/basic-program-run";
 import { isBasicProgramOutput } from "@renderer/appIde/utils/compiler-utils";
 import { CliError, EXIT_BUILD_ERRORS, usageError } from "../exit-codes";
 import { gccDiagnostic } from "../format";
-import { createCliMachine, romOverrides } from "../headless";
+import { createCliMachine, nextDistroFolder, romOverrides } from "../headless";
 import type { CliIo } from "../io";
 import { loadProject } from "../project";
 import { machineOf, parseMachineOption } from "../verbs/test";
@@ -45,6 +45,8 @@ import { machineOf, parseMachineOption } from "../verbs/test";
 export type RunInputOptions = {
   machine?: string;
   roms?: string[];
+  /** `--next-distro <folder>`: where the ZX Spectrum Next distributions' images are */
+  nextDistro?: string;
   sjasmplus?: string;
   /** `--z88dk <folder>` for a C project */
   z88dk?: string;
@@ -103,8 +105,9 @@ export async function loadRunInput(target: string, options: RunInputOptions, io:
   const name = path.basename(full);
   const machineOption = options.machine ? parseMachineOption(options.machine) : undefined;
   const roms = romOverrides(options.roms, {}, io.cwd, io.cwd);
+  const nextDistro = nextDistroFolder(options.nextDistro, io.cwd);
   const create = (machineId: string, modelId?: string, config?: MachineConfigSet) =>
-    createCliMachine({ machineId, modelId, config, romOverrides: roms, baseDir: __dirname, env: io.env });
+    createCliMachine({ machineId, modelId, config, romOverrides: roms, nextDistro, baseDir: __dirname, env: io.env });
 
   switch (kind) {
     case "tape": {
@@ -271,6 +274,7 @@ async function loadProjectInput(folder: string, options: RunInputOptions, io: Cl
     modelId: machine.modelId,
     config: machine.config,
     romOverrides: roms,
+    nextDistro: nextDistroFolder(options.nextDistro, io.cwd),
     baseDir: __dirname,
     env: io.env
   });

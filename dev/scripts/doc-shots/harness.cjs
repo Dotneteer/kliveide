@@ -81,8 +81,8 @@ async function launchKlive({
   panelFontSize = 14,
   /*
    * The user home the app sees (`HOME`), for a run that must not touch the real one: Klive keeps
-   * its SD card working copies (`~/Klive/<model>.cim`, made from the base card the first time a Next
-   * model runs; a development run takes the base cards from `.local/next-sd/`, `npm run next-sd:fetch`)
+   * its SD card working copies (`~/Klive/<model>.cim`, made from the distribution the first time a Next
+   * model runs; a development run finds it in `.local/next-distro/`, `npm run next-distro:fetch`)
    * and its exports under it. Unset, the app uses the real home, as every recipe did before this option existed.
    */
   userHome,
@@ -114,8 +114,8 @@ async function launchKlive({
    */
   borielSetup = { declined: true, offeredVersion: "*" },
   /*
-   * More environment variables for the app (`{ KLIVE_NEXT_SD_DEV_CARDS: dir }`, the Next SD base cards
-   * a development run finds). Unset, none.
+   * More environment variables for the app (`{ KLIVE_NEXT_DISTRO_DEV: dir }`, the Next
+   * distributions a development run finds). Unset, none.
    */
   env = {},
   /*

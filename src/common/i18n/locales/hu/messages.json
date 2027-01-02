@@ -101,5 +101,10 @@
   "messages.sdCard.check.useDefault": "Alapértelmezett kártya",
   "messages.sdCard.check.select": "Képfájl kiválasztása...",
   "messages.sdCard.check.continue": "Folytatás mindenképp",
-  "messages.sdCard.deleteDownloaded": "Biztosan törli a letöltött {card} SD-kártyát? Az a modell, amelynek szüksége van rá, újra letölti."
+  "messages.sdCard.deleteDistribution": "Törölhető a letöltött System/Next ({release})? Ha egy modellnek szüksége van rá, újra letölti. Az SD-kártyák megmaradnak.\n\n{file}",
+  "messages.sdCard.deleteOldCards": "Törölhetők a Klive egy korábbi változata által letöltött SD-kártyák? A Klive már nem használja őket. A gépek által használt kártyák megmaradnak.\n\n{files}",
+  "messages.sdCard.notMade": "Nem sikerült elkészíteni az SD-kártyát ehhez a modellhez: {model}.",
+  "messages.sdCard.notMadeDetail": "Ellenőrizzük a szabad helyet a lemezen. A Klive nem tudta írni ezt a fájlt:\n\n{file}",
+  "messages.standIn.uses": "A Klive által használt géptípus: {machine}.",
+  "messages.standIn.reason": "A(z) {model} nem indítható el a rendszerszoftvere letöltése nélkül. A későbbi letöltéshez válasszuk ki újra a gépet."
 }

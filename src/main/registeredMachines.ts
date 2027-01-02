@@ -10,7 +10,7 @@ import { clearStandIn } from "./standInMachine";
 
 /**
  * What a machine change did: "applied"; "superseded" by another change that started while this one
- * set up; "declined" by the machine's setup (a Next whose SD card the user did not download), which
+ * set up; "declined" by the machine's setup (a Next whose system software the user did not download), which
  * leaves the previous machine running
  */
 export type MachineChangeOutcome = "applied" | "superseded" | "declined";
@@ -45,7 +45,7 @@ export async function changeMachineType(
   const machineInfo = machineMenuRegistry[machineId];
   const machineName = getMachineName(machineId, modelId);
   if ((await machineInfo?.setup?.(modelId)) === false) {
-    await logEmuEvent(`The machine stays as it was: ${machineName} cannot run without its SD card`, "yellow");
+    await logEmuEvent(`The machine stays as it was: ${machineName} was not set up`, "yellow");
     return "declined";
   }
 

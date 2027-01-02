@@ -233,8 +233,8 @@ describe("app shell dialog registries and bridges", () => {
       dialogIds.SETTINGS_DIALOG,
       // --- The Boriel BASIC setup offer opens in the emulator window at the first start
       dialogIds.BORIEL_SETUP_DIALOG,
-      // --- A Next model's SD card download
-      dialogIds.NEXT_SD_DOWNLOAD_DIALOG
+      // --- The download of a Next model's system software
+      dialogIds.NEXT_DISTRO_DIALOG
     ];
 
     expect(Object.keys(ideDialogRegistry).map(Number).sort((a, b) => a - b)).toEqual(

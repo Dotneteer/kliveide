@@ -43,6 +43,7 @@ export function AboutDialog({ about, onClose }: Props) {
       </p>
       <p>{t("dialog.about.electronVersion", { version: about.electronVersion })}</p>
       <p>{t("dialog.about.osVersion", { version: about.osVersion })}</p>
+      <p data-testid="about-system-next">{t("dialog.about.systemNext")}</p>
     </Modal>
   );
 }

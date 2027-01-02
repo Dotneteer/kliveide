@@ -83,7 +83,7 @@ import { toggleWindowRecording } from "./recording/window-recording/windowRecord
 import { focusEmuWindow, getAppWindows, isIdeWindowFocused, isIdeWindowVisible, showIdeWindow } from ".";
 import { t } from "@common/i18n/i18n";
 import { ADVANCED_DEBUGGING_SETTING } from "@common/features/advancedDebugging";
-import { nextModelsNeedingDownload } from "@main/next-sd/nextModelGate";
+import { nextModelsNeedingDownload } from "@main/next-distro/nextModelGate";
 
 /** The contributor guide the Language page links to (`src/common/i18n/locales/README.md`) */
 export const TRANSLATION_GUIDE_URL =

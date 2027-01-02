@@ -1,13 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import type { NextRomSetId } from "@common/zxnext/romSets";
 import { romDecoderFor } from "@renderer/appIde/annotations/romDecoder";
+import { readNextRom } from "../harness/zxnext/core/roms";
 
 /*
  * The Next's ROM pages use the Z80N's extra opcodes, so their listing decodes them; other ROMs do not.
  * NextZXOS's ROM 3 (enNextZX.rom page 3) has `NEXTREG $51,$FF` ($ED $91 $51 $FF) at $090C.
  */
-const ROM3 = new Uint8Array(readFileSync(join(__dirname, "../../src/public/roms/zxnext/nextzxos-2.08/enNextZX.rom"))).subarray(0xc000, 0x10000);
+const ROM3 = readNextRom("enNextZX.rom", "nextzxos-2.08").subarray(0xc000, 0x10000);
 
 describe("the Next's ROM decoding", () => {
   it("decodes NEXTREG n,n as one four-byte instruction on a next-basic page", async () => {
@@ -25,7 +27,7 @@ describe("the Next's ROM decoding", () => {
  * NextZXOS's pages 0-2 follow restarts and ROM-to-ROM stub calls with inline data, each page in its own
  * way (`nextzxos-disassembler.ts`): the listing must step over it.
  */
-const ROM = new Uint8Array(readFileSync(join(__dirname, "../../src/public/roms/zxnext/nextzxos-2.08/enNextZX.rom")));
+const ROM = readNextRom("enNextZX.rom", "nextzxos-2.08");
 const page = (n: number) => ROM.subarray(n * 0x4000, (n + 1) * 0x4000);
 const starts = async (kind: "next-os0" | "next-os1" | "next-os2", n: number, from: number, to: number) =>
   (await romDecoderFor(kind)(page(n), from, to)).map((i) => [i.offset, i.length]);
@@ -64,7 +66,7 @@ describe("NextZXOS's inline data", () => {
 });
 
 describe("the DivMMC and Multiface ROMs' inline data", () => {
-  const rom = (file: string) => new Uint8Array(readFileSync(join(__dirname, `../../src/public/roms/zxnext/nextzxos-2.08/${file}`)));
+  const rom = (file: string) => readNextRom(file, "nextzxos-2.08");
   const at = async (kind: "next-divmmc" | "next-multiface", file: string, from: number, to: number) =>
     (await romDecoderFor(kind)(rom(file), from, to)).map((i) => [i.offset, i.length]);
 
@@ -96,7 +98,7 @@ describe("the DivMMC and Multiface ROMs' inline data", () => {
 });
 
 describe("the alternate ROM's inline data", () => {
-  const alt = new Uint8Array(readFileSync(join(__dirname, "../../src/public/roms/zxnext/nextzxos-2.08/enAltZX.rom")));
+  const alt = readNextRom("enAltZX.rom", "nextzxos-2.08");
   const at = async (kind: "next-alt0" | "next-alt1", page: number, from: number, to: number) =>
     (await romDecoderFor(kind)(alt.subarray(page * 0x4000, (page + 1) * 0x4000), from, to)).map((i) => [i.offset, i.length]);
 
@@ -113,8 +115,7 @@ describe("the alternate ROM's inline data", () => {
  * lists every set's addresses; that is right only while no set calls another set's address.
  */
 describe("the decoding of every NextZXOS release Klive ships", () => {
-  const set = (setId: string, file: string) =>
-    new Uint8Array(readFileSync(join(__dirname, `../../src/public/roms/zxnext/${setId}/${file}`)));
+  const set = (setId: NextRomSetId, file: string) => readNextRom(file, setId);
   const page210 = (n: number) => set("nextzxos-2.10", "enNextZX.rom").subarray(n * 0x4000, (n + 1) * 0x4000);
 
   it("2.10 page 1: CALL $26C5 and CALL $26DF are followed by a DivMMC address, CALL $08E2 by an error code", async () => {
@@ -188,8 +189,7 @@ describe("the decoding of every NextZXOS release Klive ships", () => {
  * the word's address through $5B43); 2.08's page has no `RST $30` in its code, so the one table serves both.
  */
 describe("the alternate ROM page 0's RST $30", () => {
-  const alt0 = (setId: string) =>
-    new Uint8Array(readFileSync(join(__dirname, `../../src/public/roms/zxnext/${setId}/enAltZX.rom`))).subarray(0, 0x4000);
+  const alt0 = (setId: NextRomSetId) => readNextRom("enAltZX.rom", setId).subarray(0, 0x4000);
 
   it("2.10: RST $30 is followed by a ROM 2 address", async () => {
     // --- $22B4: RST $30 / DEFW (DOS_OPEN's address in ROM 2)

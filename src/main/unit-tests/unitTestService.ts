@@ -20,6 +20,7 @@ import {
 } from "@common/state/actions";
 import { mainStore } from "@main/main-store";
 import { artifactNameOf } from "@common/headless/headlessMachines";
+import { distributionImages } from "@main/next-distro/nextDistributions";
 import { unsupportedMachineMessage } from "./unitTestMachines";
 import { startUnitTestWorker, type UnitTestWorkerRun } from "./runUnitTestWorker";
 import { readUnitTestSettings } from "./unitTestProjectSettings";
@@ -136,7 +137,8 @@ export async function runUnitTestsInWorker(
         ...(sameMachine && state.emulatorState?.config ? { config: state.emulatorState.config } : {}),
         options,
         artifact: new Uint8Array(fs.readFileSync(artifactPath)),
-        publicFolder
+        publicFolder,
+        nextImages: distributionImages()
       },
       (event: UnitTestEvent) => {
         switch (event.kind) {

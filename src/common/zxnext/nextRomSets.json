@@ -52,23 +52,6 @@
         ]
       }
     },
-    "fpgaRoms": {
-      "bootrom_ab.bin": {
-        "core": "3.02.01",
-        "source": "src/rom/bootrom_ab.vhd",
-        "size": 8192,
-        "sha256": "41d8f328c0e0e7ea050bd783b322b5902177b6eeed7bec4b994529d88e8297a8",
-        "pages": [
-          "1d16e9d4"
-        ]
-      }
-    },
-    "sdBaseImage": {
-      "sha256": "66138b425599135f5aeafe5af6ba15f261e4218e5bb29a3d524f474009edab2a",
-      "size": 76611584,
-      "gzSize": 37010500,
-      "gzSha256": "b56a49f58e3acc04ffe9b7ed913b3cb7f1d6803415bcc573b40c58a17cb2f766"
-    },
     "facts": {
       "keyWaitLoop": [
         "0x11e5",
@@ -81,6 +64,14 @@
         "loadBytesResume": "0x05e2",
         "saveBytes": "0x04c2"
       }
+    },
+    "distribution": {
+      "fileCount": 1235,
+      "unpackedSize": 92582053,
+      "approxDownloadSize": 53555430,
+      "contentSha256": "8d73613bc4b753ffbed44a91d9b54b18c7268d50dd0e0f3e4c21850c9fc4ada5",
+      "date": "2023-06-05T17:08:51.000Z",
+      "imageSize": 97058816
     }
   },
   "nextzxos-2.10": {
@@ -136,23 +127,6 @@
         ]
       }
     },
-    "fpgaRoms": {
-      "bootrom_ab.bin": {
-        "core": "3.02.04",
-        "source": "src/rom/bootrom_ab.vhd",
-        "size": 8192,
-        "sha256": "1f1cb74e33d3707bec358a55e58f80d39699acd167c4a180abea0f32e32a946c",
-        "pages": [
-          "85d69a61"
-        ]
-      }
-    },
-    "sdBaseImage": {
-      "sha256": "6395f56d899afddd959fdd8dd02aef4a0b50804a0306ac1bfb423680571fa518",
-      "size": 96010240,
-      "gzSize": 58595114,
-      "gzSha256": "2e36cf98538055f46fb3e80832dcb2828f70f22195268f3b6993fdd656646568"
-    },
     "facts": {
       "keyWaitLoop": [
         "0x0c98",
@@ -165,6 +139,14 @@
         "loadBytesResume": "0x05e2",
         "saveBytes": "0x04c2"
       }
+    },
+    "distribution": {
+      "fileCount": 1345,
+      "unpackedSize": 125292528,
+      "approxDownloadSize": 72748703,
+      "contentSha256": "541474ee6530eefddab2ce72bc8498b4583211beb0e6d9e26b2db17dec9f9399",
+      "date": "2026-05-28T06:51:28.000Z",
+      "imageSize": 130351104
     }
   },
   "nextzxos-26.11": {
@@ -220,16 +202,6 @@
         ]
       }
     },
-    "fpgaRoms": {},
-    "sdBaseImage": {
-      "sha256": "c9d23e9abcf490e14e30767a482c3c061d0bd3a934befc8c5b505cf9db7eef87",
-      "size": 51970048,
-      "gzSize": 23791074,
-      "gzSha256": "5e26fe81bab4eb3d6307318c4de92ae45bf53e6fe8733cc4ec47c0d56f52977e",
-      "exclude": [
-        "extras/nextest"
-      ]
-    },
     "facts": {
       "keyWaitLoop": [
         "0x0c98",
@@ -242,6 +214,14 @@
         "loadBytesResume": "0x05e2",
         "saveBytes": "0x04c2"
       }
+    },
+    "distribution": {
+      "fileCount": 1501,
+      "unpackedSize": 133314958,
+      "approxDownloadSize": 76556825,
+      "contentSha256": "d03b997956776789bcd39141209e431f118900188f59bd718fc8dccd92a0072c",
+      "date": "2026-11-08T16:59:40.000Z",
+      "imageSize": 138477568
     }
   }
 }

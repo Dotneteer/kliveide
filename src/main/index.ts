@@ -89,9 +89,11 @@ import { mainStore } from "./main-store";
 import { createWindowStateManager } from "./WindowStateManager";
 import { changeMachineType, logEmuEvent } from "./registeredMachines";
 import { setStandIn } from "./standInMachine";
-import { NEW_PROJECT_NEXT_PROFILE_ID } from "@emu/machines/zxNext/nextProfiles";
+import { showStandInMessage } from "./standInMessage";
+import { beginStartupMachine } from "./startupMachine";
+import { noteDeclinedAtStartup, readyNextModel } from "./next-distro/nextModelGate";
 import { MI_ZXNEXT } from "@common/machines/constants";
-import { getLaunchSwitches, resolveLaunchMachine, START_SWITCH } from "./launch-switches";
+import { getLaunchSwitches, resolveLaunchMachine, skipsLastProjectReopen, START_SWITCH } from "./launch-switches";
 import {
   FALLBACK_SESSION_MACHINE,
   getMachineName,
@@ -105,7 +107,7 @@ import { setC64CartridgeFile } from "./machine-menus/c64-cart-menus";
 import { setVic20CartridgeFile } from "./machine-menus/vic20-cart-menus";
 import { processBuildFile } from "./build";
 import { machineMenuRegistry } from "./machine-menus/machine-menu-registry";
-import { SETTING_EMU_STAY_ON_TOP, SETTING_IDE_CLOSE_EMU } from "@common/settings/setting-const";
+import { SETTING_EMU_STAY_ON_TOP, SETTING_IDE_CLOSE_EMU, SETTING_IDE_OPEN_LAST_PROJECT } from "@common/settings/setting-const";
 import {
   appSettings,
   getSettingValue,
@@ -137,13 +139,12 @@ process.env.DIST = join(process.env.DIST_ELECTRON, "dist");
 process.env.PUBLIC = app.isPackaged
   ? process.resourcesPath
   : join(process.env.DIST_ELECTRON, "src/public");
-// --- A development run finds the Next's SD base cards where `npm run next-sd:fetch` puts them; a packaged app has
-// only its own. A development run
-// --- started with the variable set keeps it: another folder, or empty for no cards (the manual
-// --- tests and the doc screenshots use that to see a model whose card must be downloaded)
-process.env.KLIVE_NEXT_SD_DEV_CARDS = app.isPackaged
+// --- A development run finds the Next distributions where `npm run next-distro:fetch` makes them; a packaged app has
+// --- only the user's own. A development run started with the variable set keeps it: another folder, or empty for none
+// --- (the manual tests and the doc screenshots use that to see a model that needs the download)
+process.env.KLIVE_NEXT_DISTRO_DEV = app.isPackaged
   ? ""
-  : (process.env.KLIVE_NEXT_SD_DEV_CARDS ?? join(process.env.DIST_ELECTRON, ".local/next-sd"));
+  : (process.env.KLIVE_NEXT_DISTRO_DEV ?? join(process.env.DIST_ELECTRON, ".local/next-distro"));
 
 // --- Disable GPU Acceleration for Windows 7
 if (release().startsWith("6.1")) app.disableHardwareAcceleration();
@@ -230,6 +231,8 @@ let ideVisibleOnClose = false;
 
 // --- Unsubscribe function for the store state change subscription
 let storeUnsubscribe: Unsubscribe | undefined;
+// --- Projects wait for the session's machine (`startupMachine.ts`)
+const startupMachineReady = beginStartupMachine();
 
 // --- URLs/URIs for the EMU and IDE windows
 const preload = join(__dirname, "../preload/index.js");
@@ -449,75 +452,88 @@ async function createAppWindows() {
       // --- ZX Spectrum's "pal" whatever the machine), and a retired model id names its replacement
       // --- (e.g. the Next's removed "compatibility" model) - `setMachineType` resolves that for the
       // --- emulator, and resolving it here keeps the dispatch below from writing the retired id back.
-      const saved = resolveSavedMachine(appSettings.machineId, appSettings.modelId, appSettings.config);
-      let machineId = saved.machineId;
-      let modelId = saved.modelId;
-      let machineConfig = saved.config;
-
-      // --- `--machine <id>[:<model>]` replaces the saved machine; a bad one leaves it in place
-      const launchSwitches = getLaunchSwitches();
-      const launchProblems = [...launchSwitches.errors];
-      if (launchSwitches.machine) {
-        const resolved = resolveLaunchMachine(launchSwitches.machine, {
-          machineId,
-          modelId,
-          config: machineConfig
-        });
-        if (resolved.machine) {
-          machineId = resolved.machine.machineId;
-          modelId = resolved.machine.modelId;
-          machineConfig = resolved.machine.config;
-        } else if (resolved.error) {
-          launchProblems.push(resolved.error);
-        }
-      }
-      // --- A machine that fails to start must not end the startup here: everything below - the
-      // --- media, the menus and `markAppStateRestored`, without which no save writes the session
-      // --- back and the settings file stays as it was loaded, the last project included - would
-      // --- never run. The session then starts on the fallback machine.
-      let outcome: Awaited<ReturnType<typeof changeMachineType>> | undefined;
       try {
-        outcome = await changeMachineType(machineId, modelId, machineConfig);
-      } catch (err) {
-        const problem = `The ${machineId}${modelId ? `:${modelId}` : ""} machine could not start: ${err instanceof Error ? err.message : String(err)}`;
-        launchProblems.push(problem);
-        machineId = FALLBACK_SESSION_MACHINE.machineId;
-        modelId = FALLBACK_SESSION_MACHINE.modelId;
-        machineConfig = getModelConfig(machineId, modelId);
+        const saved = resolveSavedMachine(appSettings.machineId, appSettings.modelId, appSettings.config);
+        let machineId = saved.machineId;
+        let modelId = saved.modelId;
+        let machineConfig = saved.config;
+
+        // --- `--machine <id>[:<model>]` replaces the saved machine; a bad one leaves it in place
+        const launchSwitches = getLaunchSwitches();
+        const launchProblems = [...launchSwitches.errors];
+        if (launchSwitches.machine) {
+          const resolved = resolveLaunchMachine(launchSwitches.machine, {
+            machineId,
+            modelId,
+            config: machineConfig
+          });
+          if (resolved.machine) {
+            machineId = resolved.machine.machineId;
+            modelId = resolved.machine.modelId;
+            machineConfig = resolved.machine.config;
+          } else if (resolved.error) {
+            launchProblems.push(resolved.error);
+          }
+        }
+        // --- A machine that fails to start must not end the startup here: everything below - the
+        // --- media, the menus and `markAppStateRestored`, without which no save writes the session
+        // --- back and the settings file stays as it was loaded, the last project included - would
+        // --- never run. The session then starts on the fallback machine.
+        let outcome: Awaited<ReturnType<typeof changeMachineType>> | undefined;
         try {
           outcome = await changeMachineType(machineId, modelId, machineConfig);
-        } catch (fallbackErr) {
-          launchProblems.push(
-            `The ${machineId}:${modelId} machine could not start either: ${fallbackErr instanceof Error ? fallbackErr.message : String(fallbackErr)}`
-          );
+        } catch (err) {
+          const problem = `The ${machineId}${modelId ? `:${modelId}` : ""} machine could not start: ${err instanceof Error ? err.message : String(err)}`;
+          launchProblems.push(problem);
+          machineId = FALLBACK_SESSION_MACHINE.machineId;
+          modelId = FALLBACK_SESSION_MACHINE.modelId;
+          machineConfig = getModelConfig(machineId, modelId);
+          try {
+            outcome = await changeMachineType(machineId, modelId, machineConfig);
+          } catch (fallbackErr) {
+            launchProblems.push(
+              `The ${machineId}:${modelId} machine could not start either: ${fallbackErr instanceof Error ? fallbackErr.message : String(fallbackErr)}`
+            );
+          }
         }
-      }
-      if (outcome === "declined" && machineId === MI_ZXNEXT && modelId !== NEW_PROJECT_NEXT_PROFILE_ID) {
-        // --- The saved Next model's SD card is not here and the user did not download it: this session runs the
-        // default model, and the settings keep the
-        // --- saved one until the user changes the machine on purpose
-        setStandIn({ machineId, modelId, config: machineConfig });
-        const standIn = NEW_PROJECT_NEXT_PROFILE_ID;
-        const standInConfig = getModelConfig(MI_ZXNEXT, standIn) ?? {};
-        if ((await changeMachineType(MI_ZXNEXT, standIn, standInConfig, { keepStandIn: true })) === "applied") {
-          await logEmuEvent(
-            `This session runs the ${getMachineName(MI_ZXNEXT, standIn)}; the ${getMachineName(MI_ZXNEXT, modelId)} stays the saved machine`,
-            "yellow"
-          );
-          modelId = standIn;
-          machineConfig = standInConfig;
+        if (outcome === "declined" && machineId === MI_ZXNEXT) {
+          // --- The saved Next model needs its system software, and the user did not download it: this session runs
+          // --- a Next that is ready, or a ZX Spectrum 48K, and the settings keep the saved machine until the user
+          // --- changes the machine on purpose
+          setStandIn({ machineId, modelId, config: machineConfig });
+          const reopens = !!getSettingValue(SETTING_IDE_OPEN_LAST_PROJECT) && !skipsLastProjectReopen(launchSwitches);
+          noteDeclinedAtStartup(modelId, reopens ? appSettings.project?.folderPath : undefined);
+          const nextModel = readyNextModel();
+          const standIn = nextModel
+            ? { machineId: MI_ZXNEXT as string, modelId: nextModel as string }
+            : { ...FALLBACK_SESSION_MACHINE };
+          const standInConfig = getModelConfig(standIn.machineId, standIn.modelId) ?? {};
+          if ((await changeMachineType(standIn.machineId, standIn.modelId, standInConfig, { keepStandIn: true })) === "applied") {
+            await logEmuEvent(
+              `This session runs the ${getMachineName(standIn.machineId, standIn.modelId)}; ` +
+                `the ${getMachineName(machineId, modelId)} stays the saved machine`,
+              "yellow"
+            );
+            showStandInMessage({ machineId, modelId }, standIn);
+            machineId = standIn.machineId;
+            modelId = standIn.modelId;
+            machineConfig = standInConfig;
+          }
         }
-      }
-      for (const problem of launchProblems) {
-        console.warn(problem);
-        await logEmuEvent(problem, "bright-red");
-      }
+        for (const problem of launchProblems) {
+          console.warn(problem);
+          await logEmuEvent(problem, "bright-red");
+        }
 
-      // --- Ready, sign the machine type state change
-      mainStore.dispatch(setMachineTypeAction(machineId));
-      mainStore.dispatch(setModelTypeAction(modelId));
-      // --- From now on the store holds the loaded settings, and saves may write them back
-      markAppStateRestored();
+        // --- Ready, sign the machine type state change
+        mainStore.dispatch(setMachineTypeAction(machineId));
+        mainStore.dispatch(setModelTypeAction(modelId));
+        // --- From now on the store holds the loaded settings, and saves may write them back
+        markAppStateRestored();
+      } finally {
+        // --- The IDE may reopen its last project now
+        startupMachineReady();
+      }
 
       if (appSettings.media?.[MEDIA_TAPE]) {
         // --- The last session's tape may belong to another machine (a TVC or HT-1080Z .cas waits

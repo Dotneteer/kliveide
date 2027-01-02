@@ -49,6 +49,9 @@ import { MAKE_PROJECT_DIALOG } from "@messaging/dialog-ids";
 import { forgetPlainFolder, isRememberedPlainFolder } from "./plain-folders";
 import { changeMachineType } from "./registeredMachines";
 import { chosenMachine, setStandIn } from "./standInMachine";
+import { showStandInMessage } from "./standInMessage";
+import { startupMachineSettled } from "./startupMachine";
+import { wasDeclinedAtStartup } from "./next-distro/nextModelGate";
 import { getModelConfig, newProjectModelIds } from "@common/machines/machine-registry";
 import { fileChangeWatcher } from "./file-watcher";
 import { processBuildFile } from "./build";
@@ -330,6 +333,9 @@ export async function openFolderByPath(
   projectFolder: string,
   options: OpenFolderOptions = {}
 ): Promise<string | null> {
+  // --- The project reopened at startup comes after the session's machine, which it may replace
+  await startupMachineSettled();
+
   // --- Check if project files exists
   projectFolder = getKliveProjectFolder(projectFolder);
   if (!fs.existsSync(projectFolder)) {
@@ -354,16 +360,23 @@ export async function openFolderByPath(
       isValidProject = !!(projectStruct.kliveVersion && projectStruct.machineType);
 
       // --- Apply the machine type saved in the project
-      const machineOutcome = await changeMachineType(
-        projectStruct.machineType,
-        projectStruct.modelId,
-        projectStruct.config
-      );
+      // --- (the project reopened at startup does not ask again for a download the user just declined)
+      const toldAtStartup = wasDeclinedAtStartup(projectFolder, projectStruct.machineType, projectStruct.modelId);
+      const machineOutcome = toldAtStartup
+        ? "declined"
+        : await changeMachineType(projectStruct.machineType, projectStruct.modelId, projectStruct.config);
       const machineApplied = machineOutcome === "applied";
       if (machineOutcome === "declined") {
-        // --- A Next whose SD card the user did not download: the machine that ran stays, and the
+        // --- A Next whose system software the user did not download: the machine that ran stays, and the
         // --- project keeps its own machine until the user changes the machine
         setStandIn({ machineId: projectStruct.machineType, modelId: projectStruct.modelId, config: projectStruct.config });
+        const running = mainStore.getState()?.emulatorState;
+        if (!toldAtStartup && running?.machineId) {
+          showStandInMessage(
+            { machineId: projectStruct.machineType, modelId: projectStruct.modelId },
+            { machineId: running.machineId, modelId: running.modelId }
+          );
+        }
       }
 
       // --- Apply settings if the project is valid, merge with current state

@@ -85,6 +85,8 @@ export const SETTING_EMU_STOP_ON_ERRORS = "emuOptions.stopOnRuntimeErrors";
 export const SETTING_EMU_JUST_MY_CODE = "emuOptions.justMyCode";
 export const SETTING_EMU_KEYBOARD_LAYOUT = "emuOptions.keyboardLayout";
 export const SETTING_EMU_KEYBOARD_HEIGHT = "emuOptions.keyboardPanelHeight";
+/** Where the ZX Spectrum Next distributions are (`NextDistroLocations`) */
+export const SETTING_NEXT_DISTRO_LOCATIONS = "emuOptions.nextDistroLocations";
 export const SETTING_EMU_KEYBOARD_HEIGHTS = "emuOptions.keyboardPanelHeights";
 /** The audio mixer's mute, solo and fader per channel, keyed by machine ID (`AudioMixerSettingsByMachine`) */
 export const SETTING_EMU_AUDIO_MIXER = "emuOptions.audioMixer";

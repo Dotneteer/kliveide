@@ -15,14 +15,14 @@
  *   npx electron-vite build --config build/electron.vite.config.ts
  *   LZ80NC=<path of lz80nc> node dev/scripts/lz80n-ide-check.cjs [setup|nosetup|errors|run|debug ...]
  *
- * The run and debug parts need the default Next model's base card (`npm run next-sd:fetch`, or LZ80N_IDE_CARD). Output goes to
+ * The run and debug parts need the default Next model's base card (`npm run next-distro:fetch`, or LZ80N_IDE_CARD). Output goes to
  * `.local/lz80n-ide-check/` (git-ignored). Local only: it needs the compiler.
  */
 const fs = require("node:fs");
 const path = require("node:path");
 const { launchKlive } = require("./doc-shots/harness.cjs");
 const { REPO_ROOT } = require("./repo-root.cjs");
-const { defaultNextCard, defaultNextModel } = require("./next-sd/cards.cjs");
+const { copyNextCard, defaultNextCard, defaultNextModel } = require("./next-distro/images.cjs");
 
 const LZ80NC = process.env.LZ80NC;
 const OUT = path.join(REPO_ROOT, ".local", "lz80n-ide-check");
@@ -42,7 +42,7 @@ async function session(name, { configured = true, card = false } = {}) {
   const userHome = path.join(out, "home");
   fs.mkdirSync(projects, { recursive: true });
   fs.mkdirSync(path.join(userHome, "Klive"), { recursive: true });
-  if (card) fs.copyFileSync(NEXT_CARD, path.join(userHome, "Klive", defaultNextModel().workingCopy));
+  if (card) copyNextCard(NEXT_CARD, path.join(userHome, "Klive", defaultNextModel().workingCopy));
   const k = await launchKlive({
     home: path.join(out, "klive"),
     userHome,
@@ -191,7 +191,7 @@ const PARTS = {
     if (!PARTS[part]) throw new Error(`No part ${part}; the parts are ${Object.keys(PARTS).join(", ")}`);
     const card = part === "run" || part === "debug";
     if (card && !NEXT_CARD) {
-      console.log(`SKIP ${part}: no NextZXOS SD card (npm run next-sd:fetch, or LZ80N_IDE_CARD)`);
+      console.log(`SKIP ${part}: no NextZXOS SD card (npm run next-distro:fetch, or LZ80N_IDE_CARD)`);
       continue;
     }
     const s = await session(part, { configured: part !== "nosetup", card });

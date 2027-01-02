@@ -1,10 +1,12 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import type { AddressInfo } from "node:net";
-import { extname, join, normalize, resolve } from "node:path";
+import { extname, join, normalize, relative, resolve } from "node:path";
 import type { ViteDevServer } from "./vite-types";
 
+import { readPublicNextRom } from "@main/next-distro/distributionRoms";
 import { REPO_ROOT } from "../core/machines";
+import { nextSdBaseImage } from "../core/sdCards";
 import { disposeAllSessions, handleApi } from "./api";
 
 const PAGE_DIR = join(REPO_ROOT, "test/harness/zxnext/browser");
@@ -48,6 +50,13 @@ export async function startVisualServer(vite: ViteDevServer, options: { port?: n
       if (url.pathname.startsWith("/public/")) {
         const file = normalize(join(PUBLIC_DIR, decodeURIComponent(url.pathname.slice("/public/".length))));
         if (!file.startsWith(PUBLIC_DIR)) return notFound(res);
+        // --- A Next ROM is in its set's distribution image, not in the folder
+        const rom = readPublicNextRom(relative(PUBLIC_DIR, file), nextSdBaseImage);
+        if (rom) {
+          res.setHeader("Content-Type", TYPES[".rom"]);
+          res.end(rom);
+          return;
+        }
         return sendFile(res, file);
       }
       vite.middlewares(req, res, () => notFound(res));

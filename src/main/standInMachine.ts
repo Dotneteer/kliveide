@@ -1,11 +1,10 @@
 import type { MachineConfigSet } from "@common/machines/info-types";
 
 /*
- * The machine the user chose while another one stands in for it. When a ZX Spectrum Next model's SD card is not on
- * this computer and the user declines the
- * download, the session runs another machine (at startup, the default Next model; opening a project,
- * the machine that was running). The settings and the project keep the chosen machine until the user
- * changes the machine on purpose, which ends the stand-in.
+ * The machine the user chose while another one stands in for it. When a ZX Spectrum Next needs its system
+ * software and the user declines the download, the session runs another machine: at startup a Next model that
+ * is ready, or the ZX Spectrum 48K; opening a project, the machine that was running. The settings and the
+ * project keep the chosen machine until the user changes the machine on purpose, which ends the stand-in.
  */
 
 export type ChosenMachine = { machineId: string; modelId?: string; config?: MachineConfigSet };

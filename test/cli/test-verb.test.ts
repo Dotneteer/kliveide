@@ -7,7 +7,9 @@ import type { UnitTestCase } from "@common/unit-tests/discovery";
 import { junitErrorType, projectRelative, toJUnitXml, xmlAttr, xmlText, type JUnitResult } from "@common/unit-tests/junit";
 import { findOnPath, resolveLz80n, resolveSjasmplus, toDiagnostic } from "../../src/cli/compile";
 import { CliError } from "../../src/cli/exit-codes";
-import { CliRomProvider, findPublicFolder, romOverrides } from "../../src/cli/headless";
+import { readNextRom } from "../harness/zxnext/core/roms";
+import { nextSdBaseImage } from "../harness/zxnext/core/sdCards";
+import { CliRomProvider, findPublicFolder, nextDistroFolder, nextImageLocator, romOverrides } from "../../src/cli/headless";
 import type { CliIo } from "../../src/cli/io";
 import { languageOf, loadProject } from "../../src/cli/project";
 import { defaultReporter, totalsText, type RunTotals } from "../../src/cli/reporters/reporter";
@@ -262,6 +264,39 @@ describe("the project and the options (D2, D6)", () => {
     const provider = new CliRomProvider("/public", { sp48: "/my/sp48.rom" });
     expect(provider.resolve("roms/sp48.rom")).toBe("/my/sp48.rom");
     expect(provider.resolve("roms/sp128-0.rom")).toBe(path.join("/public", "roms/sp128-0.rom"));
+  });
+
+  it("finds the ZX Spectrum Next distributions: --next-distro, then where the IDE put them, then the default", () => {
+    const home = tempDir();
+    const byDefault = path.join(home, "Klive", "next-distro");
+    expect(nextImageLocator(undefined, {}, home)("nextzxos-2.08")).toBe(path.join(byDefault, "nextzxos-2.08.cim"));
+
+    fs.mkdirSync(path.join(home, "Klive"));
+    const chosen = path.join(home, "my images");
+    const sets = { "nextzxos-2.08": "default", "nextzxos-2.10": chosen };
+    fs.writeFileSync(
+      path.join(home, "Klive", "klive.settings"),
+      JSON.stringify({ userSettings: { emuOptions: { nextDistroLocations: { lastFolder: chosen, sets } } } })
+    );
+    const imageOf = nextImageLocator(undefined, {}, home);
+    expect(imageOf("nextzxos-2.08")).toBe(path.join(byDefault, "nextzxos-2.08.cim"));
+    expect(imageOf("nextzxos-2.10")).toBe(path.join(chosen, "nextzxos-2.10.cim"));
+    expect(imageOf("nextzxos-26.11")).toBe(path.join(byDefault, "nextzxos-26.11.cim"));
+    expect(nextImageLocator("/given", {}, home)("nextzxos-2.10")).toBe(path.join("/given", "nextzxos-2.10.cim"));
+
+    expect(nextDistroFolder(undefined, home)).toBeUndefined();
+    expect(nextDistroFolder("my images/..", home)).toBe(home);
+    expect(exitCodeOf(() => nextDistroFolder("nowhere", home))).toBe(3);
+  });
+
+  it("reads a Next ROM from its image, or from the file given with --rom", async () => {
+    const dir = tempDir();
+    const rom = "roms/zxnext/nextzxos-2.08/enNextMf.rom";
+    fs.writeFileSync(path.join(dir, "own.rom"), "own");
+    const provider = new CliRomProvider("/public", {}, () => nextSdBaseImage("nextzxos-2.08"));
+    expect(await provider.readBinaryFile(rom)).toEqual(readNextRom("enNextMf.rom", "nextzxos-2.08"));
+    const own = new CliRomProvider("/public", { "zxnext/nextzxos-2.08/enNextMf": path.join(dir, "own.rom") }, () => "/none");
+    expect(Buffer.from(await own.readBinaryFile(rom)).toString()).toBe("own");
   });
 
   it("ignores an unrelated PUBLIC directory and uses one containing ROMs", () => {

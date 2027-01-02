@@ -26,6 +26,8 @@ import { SJASMPLUS_UNIT_TEST_INCLUDE } from "@main/unit-tests/includes/sjasmplus
 import { resultText, unitTestRows } from "@renderer/appIde/unit-tests/unitTestTree";
 
 vi.mock("@main/main-store", () => ({ mainStore: { getState: () => ({}), dispatch: () => {} } }));
+// --- It reads the user's settings, which need the whole main process
+vi.mock("@main/next-distro/nextDistributions", () => ({ distributionImages: () => ({}) }));
 import { runOptionsFor } from "@main/unit-tests/unitTestService";
 import { findTest } from "@renderer/appIde/commands/UnitTestCommands";
 

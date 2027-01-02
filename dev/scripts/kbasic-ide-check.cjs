@@ -21,7 +21,7 @@
  * stops at a breakpoint inside it (NextZXOS boots and `.nexload`s the exported NEX); the execution
  * point, the Call Stack (the banked routine and its caller), a bank-local global in the Variables
  * panel, and Step Out to the resident caller are checked. It needs a NextZXOS SD card image: the
- * default Next model's base card (`npm run next-sd:fetch`, or `KBASIC_IDE_CARD=<file>`) is **copied** into
+ * default Next model's base card (`npm run next-distro:fetch`, or `KBASIC_IDE_CARD=<file>`) is **copied** into
  * the run's own home as that model's working copy (the app runs with `HOME` there), so the user's card
  * is never written. Without one the scenario is skipped.
  *
@@ -42,7 +42,7 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const { launchKlive } = require("./doc-shots/harness.cjs");
-const { defaultNextCard, defaultNextModel } = require("./next-sd/cards.cjs");
+const { copyNextCard, defaultNextCard, defaultNextModel } = require("./next-distro/images.cjs");
 
 const PROGRAM = ['PRINT "one" : PRINT "two"', "SUB greet()", ' PRINT "in sub"', "END SUB", "greet", 'PRINT "end"', ""];
 const STOPS = [
@@ -120,7 +120,7 @@ const DEBUGGER = [
   const card = defaultNextCard(process.env.KBASIC_IDE_CARD);
   const hasCard = !!card;
   fs.mkdirSync(path.join(userHome, "Klive"), { recursive: true });
-  if (hasCard) fs.copyFileSync(card, path.join(userHome, "Klive", defaultNextModel().workingCopy));
+  if (hasCard) copyNextCard(card, path.join(userHome, "Klive", defaultNextModel().workingCopy));
   const only = process.env.KBASIC_IDE_ONLY;
   const failures = [];
   // --- Each part in a fresh Klive: after a machine switch the IDE's project service can keep the
@@ -635,7 +635,7 @@ const DEBUGGER = [
   };
   const parts = only === "next" ? ["next", "nex"] : only === "classic" ? ["classic"] : only === "intel" ? ["intel"] : ["classic", "intel", "next", "nex"];
   for (const part of parts) {
-    if ((part === "next" || part === "nex") && !hasCard) console.log(`skip the ${part} scenario: no NextZXOS SD card (npm run next-sd:fetch, or KBASIC_IDE_CARD)`);
+    if ((part === "next" || part === "nex") && !hasCard) console.log(`skip the ${part} scenario: no NextZXOS SD card (npm run next-distro:fetch, or KBASIC_IDE_CARD)`);
     else await runPart(part);
   }
   fs.rmSync(work, { recursive: true, force: true });

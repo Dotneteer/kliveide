@@ -1,3 +1,4 @@
+import { NEXT_ROM_SETS, nextRomOfPath } from "@common/zxnext/romSets";
 import { resolveCommandFilePath } from "./commandFilePath";
 import type { CommandArgumentInfo } from "@renderer/abstractions/IdeCommandInfo";
 import type { IdeCommandContext } from "@renderer/abstractions/IdeCommandContext";
@@ -70,6 +71,18 @@ function pageOf(bytes: Uint8Array, page: number): Uint8Array | undefined {
  */
 function isShippedRomName(rom: string): boolean {
   return isShippedSidecarShape(rom.replace(/\\/g, "/"));
+}
+
+/**
+ * A ZX Spectrum Next ROM is in the distribution Klive downloads: offers the download when it is not here
+ * @returns The error when the ROM stays out of reach
+ */
+async function nextRomProblem(context: IdeCommandContext, rom: string): Promise<string | undefined> {
+  if (!isShippedRomName(rom)) return undefined;
+  const file = canonicalShippedSidecar(`${rom.replace(/\\/g, "/")}.dis`).replace(/\.dis$/i, "");
+  const nextRom = nextRomOfPath(`${SHIPPED_ROM_FOLDER}/${file}`);
+  if (!nextRom || (await context.mainApi.ensureNextRomSet(nextRom.setId))) return undefined;
+  return t("commands.romAnn.needsSystemNext", { rom, version: NEXT_ROM_SETS[nextRom.setId].nextZxOs });
 }
 
 /**
@@ -203,6 +216,8 @@ export class RomAnnotationNewCommand extends IdeCommandBase<RomArgs> {
   }
 
   async execute(context: IdeCommandContext, args: RomArgs): Promise<IdeCommandResult> {
+    const problem = await nextRomProblem(context, args.rom!);
+    if (problem) return commandError(problem);
     const target = await romTargetOf(context, args.rom!, args["-page"] ?? 0);
     if ("error" in target) return commandError(target.error);
     return createAndOpenWorkingCopy(context, target, args.rom!);
@@ -248,6 +263,8 @@ export class RomAnnotationOpenCommand extends IdeCommandBase<OpenArgs> {
       await openRomAnnotationEditor(hub, resolved.path);
       return commandSuccess;
     }
+    const problem = await nextRomProblem(context, args.rom!);
+    if (problem) return commandError(problem);
     // --- No page: the file's own first page (the menu opens a file; the editor lists its pages)
     const page = args["-page"] ?? (await ownFirstPageOf(context, args.rom!));
     const target = await romTargetOf(context, args.rom!, page);

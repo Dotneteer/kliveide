@@ -5,7 +5,7 @@ import type { MachineInfo } from "@common/machines/info-types";
 import { favoriteKey } from "@common/machines/machine-favorites";
 import { HardwareSpec, getHardwareSpec, type DisplaySpec } from "@common/machines/hardware-specs";
 import { t as translate } from "@common/i18n/i18n";
-import { formatMegabytes } from "@common/zxnext/nextSdDownload";
+import { formatMegabytes } from "@common/utils/megabytes";
 import type { TFunction } from "@common/i18n/useT";
 import {
   FAVORITES_SECTION,

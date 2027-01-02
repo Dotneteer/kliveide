@@ -13,6 +13,7 @@ import {
   romCatalogFiles
 } from "@common/roms/romAnnotationCatalog";
 import { NEXT_ROM_SETS } from "@common/zxnext/romSets";
+import { readPublicFile } from "../harness/zxnext/core/roms";
 
 /*
  * The Debug › ROM Annotations menu's table, kept in step
@@ -26,7 +27,7 @@ const index: Record<string, { sidecar: string; page: number }> = JSON.parse(
 const entries = ROM_ANNOTATION_CATALOG.flatMap((machine) => machine.groups.flat());
 
 function crcOf(file: string, page = 0): string | undefined {
-  const bytes = new Uint8Array(readFileSync(join(ROMS, file)));
+  const bytes = readPublicFile(`roms/${file}`);
   const start = page * 0x4000;
   return start < bytes.length ? romCrc32(bytes.subarray(start, Math.min(bytes.length, start + 0x4000))) : undefined;
 }
@@ -45,7 +46,7 @@ describe("ROM_ANNOTATION_CATALOG", () => {
   it("lists only pages of shipped files that Klive knows or ships annotations for", () => {
     for (const entry of entries) {
       const name = `${entry.file}${entry.page === undefined ? "" : `:${entry.page}`}`;
-      expect(existsSync(join(ROMS, entry.file)), name).toBe(true);
+      expect(() => readPublicFile(`roms/${entry.file}`), name).not.toThrow();
       const crc = crcOf(entry.file, entry.page);
       expect(crc, name).toBeDefined();
       expect(!!KNOWN_ROM_PAGES[crc!] || !!index[crc!], name).toBe(true);
@@ -54,7 +55,7 @@ describe("ROM_ANNOTATION_CATALOG", () => {
 
   it("gives a multi-page file its page, and a single-page file none", () => {
     for (const entry of entries) {
-      const size = readFileSync(join(ROMS, entry.file)).length;
+      const size = readPublicFile(`roms/${entry.file}`).length;
       expect(entry.page === undefined, entry.file).toBe(size <= 0x4000);
     }
   });
@@ -76,22 +77,18 @@ describe("ROM_ANNOTATION_CATALOG", () => {
     expect(romAnnotationOpenCommand({ file: next, page: 2 })).toBe(`rom-ann-open ${next} -page 2 -create`);
   });
 
-  it("lists each Next ROM set's files by their paths, in the five groups of a set", () => {
+  it("lists each Next ROM set's files by their paths, in the four groups of a set", () => {
     const next = ROM_ANNOTATION_CATALOG.find((machine) => machine.machineId === "zxnext")!;
     const sets = Object.values(NEXT_ROM_SETS);
-    // --- A set without an FPGA boot ROM (nextzxos-26.11: core 3.03's is not published) has four groups
-    expect(next.groups.length).toBe(sets.reduce((sum, set) => sum + (Object.keys(set.fpgaRoms).length ? 5 : 4), 0));
-    expect(next.groups.slice(0, 5).map((group) => group.map((entry) => romCatalogFileName(entry)))).toEqual([
+    expect(next.groups.length).toBe(sets.length * 4);
+    expect(next.groups.slice(0, 4).map((group) => group.map((entry) => romCatalogFileName(entry)))).toEqual([
       ["enNextZX.rom", "enNextZX.rom", "enNextZX.rom", "enNextZX.rom"],
       ["enNextLG.rom", "enNextLG.rom", "enNextLG.rom", "enNextLG.rom"],
       ["enAltZX.rom", "enAltZX.rom"],
-      ["enNxtmmc.rom", "enNextMf.rom"],
-      ["bootrom_ab.bin"]
+      ["enNxtmmc.rom", "enNextMf.rom"]
     ]);
     expect(next.groups[0][3]).toEqual({ file: "zxnext/nextzxos-2.08/enNextZX.rom", page: 3 });
-    for (const entry of next.groups.flat()) expect(entry.file).toMatch(/^zxnext\/[^/]+\/[^/]+\.(rom|bin)$/);
-    // --- The anti-brick boot ROM of each set, an FPGA ROM, is listed with the set's files
-    expect(next.groups[4]).toEqual([{ file: "zxnext/nextzxos-2.08/bootrom_ab.bin" }]);
+    for (const entry of next.groups.flat()) expect(entry.file).toMatch(/^zxnext\/[^/]+\/[^/]+\.rom$/);
   });
 });
 

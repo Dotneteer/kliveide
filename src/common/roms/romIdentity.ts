@@ -85,8 +85,6 @@ export type RomPageKind =
   | "next-alt1"
   | "next-divmmc"
   | "next-multiface"
-  // --- The anti-brick core's boot ROM (`bootrom_ab.bin`), extracted from the FPGA core's VHDL
-  | "next-boot"
   // --- The Cambridge Z88's OZ ROM banks: RST 20h is followed by the OZ call's one or two bytes, RST 18h
   // --- by the floating-point operation. Each run of code is listed in the segment it runs in
   // --- (`romDecoderFor`'s `segments`), $C000 when the sidecar does not say
@@ -121,8 +119,7 @@ const NEXT_PAGE_KINDS: Readonly<Record<string, readonly (RomPageKind | undefined
   "enNextLG.rom": [undefined, undefined, "next-os2", undefined],
   "enAltZX.rom": ["next-alt0", "next-alt1"],
   "enNxtmmc.rom": ["next-divmmc"],
-  "enNextMf.rom": ["next-multiface"],
-  "bootrom_ab.bin": ["next-boot"]
+  "enNextMf.rom": ["next-multiface"]
 };
 
 /**
@@ -133,8 +130,7 @@ const NEXT_PAGE_KINDS: Readonly<Record<string, readonly (RomPageKind | undefined
 function nextRomPages(): Record<string, KnownRomPage> {
   const result: Record<string, KnownRomPage> = {};
   for (const set of Object.values(NEXT_ROM_SETS)) {
-    // --- The FPGA ROMs (the anti-brick boot ROM) have their own page CRCs, like the distribution's files
-    for (const [file, info] of [...Object.entries(set.files), ...Object.entries(set.fpgaRoms)]) {
+    for (const [file, info] of Object.entries(set.files)) {
       const kinds = NEXT_PAGE_KINDS[file];
       info.pages.forEach((crc, page) => {
         const kind = kinds?.[page];

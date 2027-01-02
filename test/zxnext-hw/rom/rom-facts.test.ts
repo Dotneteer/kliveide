@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { NEXT_ROM_FILES, NEXT_ROM_SETS, type NextRomSetId } from "@common/zxnext/romSets";
-import { nextRomFile } from "../../harness/zxnext/core/roms";
+import { readNextRom } from "../../harness/zxnext/core/roms";
 
 /*
  * The ROM facts Klive's code depends on (`dev/ai/zxnext-models.md` D6), proved against
@@ -30,7 +30,7 @@ const page = (bytes: Uint8Array, index: number) => bytes.subarray(index * PAGE, 
 
 describe.each(Object.keys(NEXT_ROM_SETS) as NextRomSetId[])("ROM facts of %s", (setId) => {
   const { facts } = NEXT_ROM_SETS[setId];
-  const nextRom = new Uint8Array(readFileSync(nextRomFile(NEXT_ROM_FILES.nextRom, setId)));
+  const nextRom = readNextRom(NEXT_ROM_FILES.nextRom, setId);
   const rom0 = page(nextRom, 0);
   const rom3 = page(nextRom, 3);
 

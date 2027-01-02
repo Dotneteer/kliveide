@@ -107,20 +107,20 @@ Klicken Sie auf **Ausführen** oder drücken Sie <kbd>F5</kbd>. Auf dem Next ers
 
 ## Die SD-Karte des Next
 
-Ein Next startet nicht ohne seine SD-Karte: Auf ihr befinden sich NextZXOS und die Programme, die Sie ausführen. In Klive ist die Karte eine Abbilddatei im Ordner `Klive` in Ihrem Benutzerordner, und Klive kümmert sich für Sie darum:
-
-- Der **ZX Spectrum Next (KS3, core 3.03.03)**, das Modell, das neue Projekte verwenden, bringt seine Karte mit. Beim ersten Start legt Klive davon eine Kopie an, `ks3-30303.cim`, die der Next liest und beschreibt. Sie müssen nichts tun.
-- **Die anderen Next-Modelle** benötigen jeweils ein eigenes NextZXOS-Release. Die Maschinenmenüs kennzeichnen sie mit „Download erforderlich“ und der Größe. Wenn Sie eines davon zum ersten Mal auswählen, bietet Klive an, seine Karte von kliveide.net herunterzuladen:
+Ein Next startet nicht ohne seine Systemsoftware **System/Next**: die ROMs und NextZXOS auf einer SD-Karte. Sie gehört SpecNext Ltd und ist kein Teil von Klive. Wenn Sie zum ersten Mal einen ZX Spectrum Next auswählen oder ein Projekt für ihn anlegen, bietet Klive deshalb an, sie aus dem offiziellen Repository von SpecNext herunterzuladen:
 
 <Shot
   src="get-started/next-sd-download.webp"
-  alt="Der Dialog ZX Spectrum Next SD-Karte bietet an, die Karte des Modells KS2 core 3.02.04 herunterzuladen"
+  alt="Das Dialogfeld „ZX Spectrum Next: Systemsoftware“ mit der Schaltfläche Herunterladen"
   figure="9.2"
-  caption="Ein Modell, dessen Karte noch nicht auf Ihrem Computer ist"
+  caption="Ein Next, dessen Systemsoftware noch nicht auf Ihrem Computer ist"
   width={560}
 />
 
-Klicken Sie auf **Herunterladen**. Sobald der Download abgeschlossen ist, startet das Modell. Wenn Klive das Internet nicht erreicht, klicken Sie auf **Link kopieren**, laden Sie die Datei im Browser herunter und wählen Sie **Download importieren...**. Wenn Sie den Dialog schließen, bleibt die bisher verwendete Maschine aktiv.
+Klicken Sie auf **Herunterladen**. Sobald der Download abgeschlossen ist, startet der Next, und Sie brauchen dafür kein Internet mehr. Wenn Klive das Internet nicht erreicht, laden Sie das Release auf einem anderen Computer herunter und wählen Sie **Kopie verwenden...**. Wenn Sie abbrechen, bleibt die bisher verwendete Maschine aktiv.
+
+- **Die Karte** ist eine Abbilddatei im Ordner `Klive` in Ihrem Benutzerordner. Klive legt für jedes Next-Modell eine an; beim **ZX Spectrum Next (KS3, core 3.03.03)**, dem Modell, das neue Projekte verwenden, ist es `ks3-30303.cim`. Auf ihr befinden sich NextZXOS und die Programme, die Sie ausführen, und der Next schreibt auf sie.
+- **Die anderen Next-Modelle** benötigen andere NextZXOS-Releases. Die Maschinenmenüs kennzeichnen ein Modell mit „Download erforderlich“ und der Größe, bis Sie sein Release haben.
 
 Bevor ein Next startet, prüft Klive außerdem seine Karte. Wenn NextZXOS von ihr nicht booten könnte (etwa bei einer beschädigten Karte), nennt Klive das Problem und bietet an, die Karte zurückzusetzen. Die alte Karte bleibt unter einem anderen Namen erhalten, es geht also nichts verloren.
 

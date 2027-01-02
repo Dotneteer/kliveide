@@ -8,16 +8,21 @@ import type { ScriptStartInfo } from "@abstractions/ScriptStartInfo";
 import type { SectorChanges } from "@emu/abstractions/SectorChanges";
 
 import { app, BrowserWindow, dialog, shell } from "electron";
-import type { NextSdDownloadStatus, NextSdImportResult } from "@common/zxnext/nextSdDownload";
+import type { NextDistroStatus } from "@common/zxnext/nextDistribution";
 import {
-  cancelNextSdCardDownload,
-  importNextSdCardFile,
-  nextSdCardDownloadStatus,
-  startNextSdCardDownload
-} from "./next-sd/nextSdDownloadService";
+  cancelNextDistro,
+  knownNextSet,
+  nextDistroStatus,
+  pickNextDistroCopy,
+  pickNextDistroFolder,
+  startNextDistro
+} from "./next-distro/distroService";
+import { NEXT_LICENSE_URL } from "./next-distro/obtainDistribution";
 import { machineMenuRegistry } from "./machine-menus/machine-menu-registry";
 import { logEmuEvent } from "./registeredMachines";
-import { nextModelsNeedingDownload } from "./next-sd/nextModelGate";
+import { ensureNextRomSet, nextModelsNeedingDownload } from "./next-distro/nextModelGate";
+import { readPublicNextRom } from "./next-distro/distributionRoms";
+import { distributionImage } from "./next-distro/nextDistributions";
 import {
   defaultResponse,
   errorResponse,
@@ -302,6 +307,8 @@ class MainMessageProcessor {
     }
     // --- Input validated
     const fullPath = resolveMessagePath(path, resolveIn);
+    const nextRom = readNextRomAt(fullPath);
+    if (nextRom) return nextRom;
     if (!fs.existsSync(fullPath)) {
       throw new Error("File does not exist");
     }
@@ -1615,21 +1622,33 @@ class MainMessageProcessor {
     return (await machineMenuRegistry[machineId]?.setup?.(modelId)) !== false;
   }
 
-  /** Starts downloading a Next ROM set's SD base card */
-  async startNextSdCardDownload(setId: string): Promise<void> {
-    startNextSdCardDownload(setId);
+  /** The ZX Spectrum Next distribution's download dialog (see `MainApi.startNextDistro`) */
+  async startNextDistro(modelId: string, folder: string, file?: string): Promise<void> {
+    startNextDistro(modelId, folder, file);
   }
 
-  async getNextSdCardDownloadStatus(setId: string): Promise<NextSdDownloadStatus> {
-    return nextSdCardDownloadStatus(setId);
+  async getNextDistroStatus(setId: string): Promise<NextDistroStatus> {
+    return nextDistroStatus(setId);
   }
 
-  async cancelNextSdCardDownload(setId: string): Promise<void> {
-    cancelNextSdCardDownload(setId);
+  async cancelNextDistro(setId: string): Promise<void> {
+    cancelNextDistro(setId);
   }
 
-  async importNextSdCardFile(setId: string): Promise<NextSdImportResult> {
-    return importNextSdCardFile(this.window, setId);
+  async pickNextDistroFolder(current: string): Promise<string | undefined> {
+    return pickNextDistroFolder(this.window, current);
+  }
+
+  async pickNextDistroCopy(): Promise<string | undefined> {
+    return pickNextDistroCopy(this.window);
+  }
+
+  async showNextLicense(): Promise<void> {
+    await shell.openExternal(NEXT_LICENSE_URL);
+  }
+
+  async ensureNextRomSet(setId: string): Promise<boolean> {
+    return ensureNextRomSet(knownNextSet(setId));
   }
 
   /**
@@ -2086,6 +2105,11 @@ async function displayOpenFileDialog(
   }
 
   return selectedFile;
+}
+
+/** A ZX Spectrum Next ROM, by its place in the public folder: it is in the distribution's image, not there */
+function readNextRomAt(fullPath: string): Uint8Array | undefined {
+  return readPublicNextRom(path.relative(process.env.PUBLIC, fullPath), distributionImage);
 }
 
 function resolveMessagePath(inputPath: string, resolveIn?: string): string {

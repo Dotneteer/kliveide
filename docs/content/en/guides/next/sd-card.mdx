@@ -15,9 +15,10 @@ files between it and your computer.
 
 ## The default card
 
-On first use of a Next model Klive makes a card with that model's NextZXOS on it in the
-`Klive` folder in your home folder (`~/Klive` on macOS and Linux). Each model has its own default card,
-so switching models never boots NextZXOS from a card of another release:
+The card's contents come from System/Next, the Next's system software, which
+[Klive downloads](#the-system-software-is-a-download) the first time a model needs it. Klive then makes a
+card for the model in the `Klive` folder in your home folder (`~/Klive` on macOS and Linux). Each model has
+its own default card, so switching models never boots NextZXOS from a card of another release:
 
 | Model | Default card | NextZXOS |
 |---|---|---|
@@ -33,30 +34,49 @@ explains the models.
 
 When the Next starts, it boots NextZXOS from the card, as the real machine does.
 
-### Models whose card is downloaded
+## The system software is a download
 
-Klive installs the card of the two core 3.03.03 models (NextZXOS 2.10a). The other models' cards are
-downloaded from kliveide.net the first time you select one of those models:
+The Next's ROMs, NextZXOS and the programs that come with it are **System/Next**, which belongs to
+SpecNext Ltd and is not part of Klive IDE. Klive downloads it to your computer from SpecNext's
+[official repository](https://gitlab.com/thesmog358/tbblue), one release for each NextZXOS version:
 
-| Card | Models | Download |
-|---|---|---|
-| NextZXOS 2.08 | KS2, core 3.02.01 | 37.0 MB |
-| NextZXOS 2.10 | KS2, core 3.02.04 | 58.6 MB |
+| NextZXOS | Models | Download | Image |
+|---|---|---|---|
+| 2.08 | KS2, core 3.02.01 | about 54 MB | 97 MB |
+| 2.10 | KS2, core 3.02.04 | about 73 MB | 130 MB |
+| 2.10a | KS2 and KS3, core 3.03.03 | about 77 MB | 138 MB |
 
-When a model's card is not on your computer, Klive opens a dialog instead of starting a Next that stops
-with "Drive C: not found". The menus and the **Select Machine** dialog mark such a model with
-"download needed" and the size.
+The menus and the **Select Machine** dialog mark a model whose release is not on your computer with
+"download needed" and the size. When you select one, Klive opens this dialog:
 
-- **Download** gets the card, shows its progress, and starts the model when it is done. **Cancel**
-  stops the download.
-- **Import a downloaded file...** takes a card you downloaded in a browser, for a computer that cannot
-  reach kliveide.net from Klive. **Copy link** copies the card's web address.
-- Closing the dialog keeps the machine that was running. If Klive starts on such a model, it runs the
-  ZX Spectrum Next (KS3, core 3.03.03) for that session and keeps your model as the saved one.
+<Shot
+  src="get-started/next-sd-download.webp"
+  alt="The ZX Spectrum Next System Software dialog: what the model needs, its license, the folder, and the Download button"
+  caption="The system software dialog"
+  width={560}
+/>
 
-Klive checks every card it downloads or imports, and keeps only the card its own records name, so a
-damaged or altered file is never used. A downloaded card is kept in the `next-sd` folder of the Klive
-folder; **Reset the Default Image...** makes a fresh copy from it.
+- **Save to** is the folder Klive keeps the release in: the `next-distro` folder of the Klive folder,
+  unless you click **Change...**.
+- **Download** gets the release, checks it, and starts the model. **Cancel** stops the download at any time.
+- **Use a Copy...** takes a release you downloaded yourself, for a computer that cannot reach GitLab from
+  Klive: the `.tar.gz` or `.zip` archive of that release, or the `.cim` image Klive made of it on another
+  computer.
+- Closing the dialog keeps the machine that was running. If Klive starts on such a model, or opens a
+  project that uses one, it runs another machine, such as the ZX Spectrum 48K, and says so.
+
+Klive keeps each release as one SD card image (`nextzxos-26.11.cim`, say), and only when its files are
+exactly those of the release. It never writes to this image: it reads the Next's ROMs from it, and copies
+it to make a model's card, which is as big. The disk space the dialog names is for the image, the card
+and the download itself, which Klive deletes at the end. You have to be online for the download only.
+
+<Callout type="info">
+System/Next is a free download from [SpecNext Ltd](https://www.specnext.com) under the
+[Next License](https://gitlab.com/thesmog358/tbblue/-/blob/master/LICENSE.md); NextZXOS is © Garry
+Lancaster. Klive's MIT license does not cover them.
+</Callout>
+
+## Cards Klive does not use
 
 A card you selected earlier and then moved or deleted is not used either: the Next goes back to its
 model's default card and says so in the Emulator output.
@@ -81,11 +101,11 @@ The **Machine › SD Card** menu has three items, available while the machine is
 |---|---|
 | **Select Image...** | Uses another `.cim` image as the Next's card. Klive remembers the choice. |
 | **Use the Default Image** | Goes back to the current model's default card in the Klive folder. |
-| **Reset the Default Image...** | Replaces the current model's default card with a fresh copy, after asking. Every change made to that card is lost. When the model's card has to be downloaded first, Klive offers the download. |
+| **Reset the Default Image...** | Replaces the current model's default card with a fresh copy, after asking. Every change made to that card is lost. When the model's system software is not on your computer, Klive offers the download first. |
 
-**Machine › SD Card › Downloaded SD Cards** lists the cards Klive downloaded, with their sizes, and
-deletes one after asking. The card the running model needs stays; a model whose card you deleted
-downloads it again when you select it.
+**Machine › SD Card › System/Next Downloads** lists the releases on your computer, with their sizes, and
+deletes one after asking. The release the running model needs stays; a model whose release you deleted
+downloads it again when you select it. Your cards stay in either case.
 
 <Callout type="warning">
 Reset the default image only when you mean to: it deletes everything programs or you have put on the

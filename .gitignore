@@ -81,3 +81,7 @@ docs/content/en/reference/whats-new.mdx
 
 # Built by dev/scripts/build-doc-assets.cjs from docs/books/*/examples
 docs/public/books/*.zip
+
+# Programs of the ZX Spectrum Next's distribution, copied here to work on Klive's annotations of them: they are
+# not Klive's to publish (dev/scripts/next-distro/copy-file.cjs)
+dev/experiments/testprojects/disann/*.nex

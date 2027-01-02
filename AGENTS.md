@@ -306,18 +306,21 @@ merely uncoloured, which no route diff can see.
   version, with its own WASM artifact, VHDL version, NextReg set (`nextRegSets/`), ROM set and SD
   card. Read `dev/ai/zxnext-models.md` before adding a model or a version-dependent
   behaviour. Nothing reads "which Next" from a literal: it comes from the active profile.
-- ROM sets are committed in `src/public/roms/zxnext/<setId>/`, recorded in
-  `src/common/zxnext/nextRomSets.json` (`npm run next-roms:fetch`, `next-roms:check`); their facts
-  (key-wait loop, tape trap) are proved by `test/zxnext-hw/rom/rom-facts.test.ts`. Tests find ROMs
-  through `nextRomFile()`/`readNextRom()`.
-- **SD base cards are not in git**: they are published on
-  kliveide.net (`gh-pages:next-sd/`) and **fetched** with `npm run next-sd:fetch` into the git-ignored
-  `.local/next-sd/`, where tests (`nextSdBaseImage(setId)`), the IDE checks and a development Klive
-  find them; CI caches that folder. The installer carries only the default model's card, gzipped;
-  the app downloads the others (`src/main/next-sd/`, the download dialog) and checks every card
-  against the manifest's hashes. A new card: `next-sd:build`, `next-sd:pack`, then
-  `next-sd:publish -- <setId> --push` (the author's, after the manifest is on master); a published card
-  is never rewritten, and at most five are hosted.
+- **The Next's ROMs are read from the distribution's image, never from a file** (`src/main/next-distro/`,
+  plan `dev/plans/NEXT_DISTRIBUTION_PLAN.md`): System/Next is SpecNext's, so Klive downloads it to the
+  user's computer. `npm run next-distro:fetch` makes the images in the git-ignored `.local/next-distro/`
+  for tests, tools and a development Klive; never commit, publish or upload them. Tests use
+  `readNextRom()`, `readPublicFile()`, `nextSdBaseImage(setId)` and `copySdCard()` (an image is
+  read-only); tools use `dev/scripts/next-distro/images.cjs`. A set is recorded in
+  `src/common/zxnext/nextRomSets.json`; its facts (key-wait loop, tape trap) are proved by
+  `test/zxnext-hw/rom/rom-facts.test.ts`.
+- **A Next model starts only when its distribution is here**: `ensureNextDistribution` is the first step of
+  `setupZxSpectrumNext`, and opens the download dialog (`dialogs/nextDistro/`). Declining keeps the running
+  machine; at startup a stand-in runs and the settings keep the Next. A model's SD card is a writable copy
+  of the distribution's image (`workingCards.ts`).
+- **No file of the distribution and no SD card image may be committed or packaged**: `npm run next-files:check`
+  (a unit test, and a step of every release job) fails on one, by name or by bytes. Klive's own `.rom.dis`
+  sidecars stay. A new ROM set is recorded with `npm run next-distro:record -- <setId> --ref <ref>`.
 - A version-sensitive hardware test runs every profile (`createSession({ profile })`,
   `forEachProfile`); one that runs only one profile is a review smell.
 

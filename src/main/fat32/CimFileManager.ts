@@ -23,24 +23,7 @@ export class CimFileManager {
       throw new Error("Invalid name");
     }
 
-    // --- Size must be between 64MB and 16GB
-    if (sizeInMegaByte < 64) {
-      throw new Error(`Invalid size: minimum 64 MB required, got ${sizeInMegaByte} MB`);
-    }
-    if (sizeInMegaByte > 16384) {
-      throw new Error(`Invalid size: maximum 16 GB (16384 MB) allowed, got ${sizeInMegaByte} MB`);
-    }
-
-    // --- Calculate the cluster size
-    let selectedClusterSize = 0;
-    let clusterCount = 0;
-    for (let clusterSize of availableClusterSizes) {
-      clusterCount = (sizeInMegaByte * 1024) / clusterSize / 64;
-      if (clusterCount <= MAX_CLUSTERS) {
-        selectedClusterSize = clusterSize;
-        break;
-      }
-    }
+    const { clusterSize: selectedClusterSize, clusterCount } = cimGeometry(sizeInMegaByte);
 
     // Delete any existing file to ensure a clean slate. Use force to avoid
     // a check-then-unlink race when tests or tools create the same path.
@@ -101,6 +84,22 @@ export class CimFileManager {
 
     return cimFile;
   }
+}
+
+/** The cluster size (in 64K units) and the number of clusters of an image of a size */
+export function cimGeometry(sizeInMegaByte: number): { clusterSize: number; clusterCount: number } {
+  // --- Size must be between 64MB and 16GB
+  if (sizeInMegaByte < 64) {
+    throw new Error(`Invalid size: minimum 64 MB required, got ${sizeInMegaByte} MB`);
+  }
+  if (sizeInMegaByte > 16384) {
+    throw new Error(`Invalid size: maximum 16 GB (16384 MB) allowed, got ${sizeInMegaByte} MB`);
+  }
+  for (const clusterSize of availableClusterSizes) {
+    const clusterCount = (sizeInMegaByte * 1024) / clusterSize / 64;
+    if (clusterCount <= MAX_CLUSTERS) return { clusterSize, clusterCount };
+  }
+  throw new Error(`Invalid size: ${sizeInMegaByte} MB`);
 }
 
 // --- Multiply with 64K

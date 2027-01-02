@@ -108,6 +108,22 @@ ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
+## The ZX Spectrum Next's system software (not part of Klive)
+
+Klive IDE does not contain System/Next, the system software of the ZX Spectrum Next, nor any of its
+files: not the ROMs, not NextZXOS, not an SD card image. It is a free download from SpecNext Ltd
+(<https://www.specnext.com>) under the Next License
+(<https://gitlab.com/thesmog358/tbblue/-/blob/master/LICENSE.md>). When the user selects a ZX Spectrum
+Next model and agrees to the download, Klive gets the release that model needs from SpecNext's official
+repository (<https://gitlab.com/thesmog358/tbblue>) to the user's own computer. System/Next is not
+covered by Klive's MIT licence.
+
+- System/Next is © SpecNext Ltd.
+- NextZXOS, with NextBASIC and the NextZXOS ROMs, is © Garry Lancaster.
+
+The annotations Klive has for these ROMs (`roms/zxnext/*/*.rom.dis`) are Klive's own text and have none
+of the ROMs' bytes.
+
 ## The ZX80 and ZX81 ROMs
 
 `src/public/roms/zx80.rom` and `src/public/roms/zx81.rom` (shipped as `roms/zx80.rom` and

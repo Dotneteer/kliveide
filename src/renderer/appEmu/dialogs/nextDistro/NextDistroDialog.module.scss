@@ -1,0 +1,112 @@
+// --- The ZX Spectrum Next system software dialog. Colours only through tokens
+// --- (`dev/ai/ui-theming-intent-and-lessons.md`); the progress track is the one every download dialog has.
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  font-size: 0.9rem;
+
+  button:not(.link) {
+    flex: none;
+    padding: 4px 10px;
+    min-width: 0;
+    font-size: 0.9rem;
+    white-space: nowrap;
+  }
+}
+
+.text {
+  line-height: 1.4;
+}
+
+// --- An action inside a text: the license, the download's address
+.link {
+  align-self: flex-start;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--accent-solid);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+// --- Holds the folder row or the progress, which have the same height: starting does not resize the dialog
+.slot {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 2.5rem;
+}
+
+.warning {
+  color: var(--status-warning);
+  overflow-wrap: anywhere;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+// --- Secondary text dims the body colour (--color-label is an accent colour in Klive themes)
+.muted {
+  opacity: 0.7;
+  font-size: 0.85rem;
+}
+
+.label {
+  flex: none;
+  white-space: nowrap;
+}
+
+// --- One line, cut at its start: the end of a path tells folders apart, and the tooltip has all of it
+.path {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  direction: rtl;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--monospace-font);
+}
+
+.progress {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1_5);
+  min-width: 0;
+}
+
+.progressTrack {
+  position: relative;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--accent-subtle);
+  overflow: hidden;
+}
+
+.progressFill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--accent-solid);
+}
+
+.error {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0_5);
+  color: var(--status-error);
+  overflow-wrap: anywhere;
+}
+
+.detail {
+  opacity: 0.7;
+  font-size: 0.85rem;
+  color: var(--color-text);
+}

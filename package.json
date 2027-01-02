@@ -26,12 +26,7 @@
     "predev": "install-electron && node dev/scripts/boriel-kit.cjs fetch --current --optional",
     "dev": "electron-vite dev --config build/electron.vite.config.ts",
     "build": "npm run build:app && electron-builder",
-    "build:app": "npm run build:check && electron-vite build --config build/electron.vite.config.ts && node dev/scripts/stage-next-sd.cjs",
-    "next-sd:stage": "node dev/scripts/stage-next-sd.cjs",
-    "next-sd:fetch": "node dev/scripts/next-sd-fetch.cjs",
-    "next-sd:pack": "node dev/scripts/next-sd-pack.cjs",
-    "next-sd:publish": "node dev/scripts/next-sd-publish.cjs",
-    "next-sd:check-site": "node dev/scripts/next-sd-check-site.cjs",
+    "build:app": "npm run build:check && electron-vite build --config build/electron.vite.config.ts",
     "build:check": "node dev/scripts/changes.cjs check && node dev/scripts/runtime-index.cjs --check && node dev/scripts/rom-annotations.cjs --check && node dev/scripts/i18n-check.cjs && node dev/scripts/check-types.cjs",
     "i18n:check": "node dev/scripts/i18n-check.cjs",
     "i18n:keys": "node dev/scripts/i18n-check.cjs --update",
@@ -41,6 +36,9 @@
     "rom:annotations:carry": "node dev/scripts/rom-annotations-carry.cjs",
     "boriel:fixtures": "node dev/scripts/boriel-fixtures.cjs",
     "ca65:fixtures": "node dev/scripts/ca65-fixtures.cjs",
+    "next-files:check": "node dev/scripts/check-next-files.cjs",
+    "next-distro:fetch": "node dev/scripts/next-distro-fetch.cjs",
+    "next-distro:record": "node dev/scripts/next-distro-fetch.cjs --record",
     "next-fpga:fetch": "node dev/scripts/next-fpga-fetch.cjs",
     "next-fpga:comments": "node dev/scripts/next-fpga-comments.cjs",
     "next-fpga:diff": "node dev/scripts/next-fpga-diff.cjs",
@@ -56,9 +54,6 @@
     "check:spp3e-wasm-size": "node dev/scripts/check-spp3e-wasm-size.cjs",
     "build:zxnext-wasm": "node dev/scripts/build-zxnext-wasm.cjs",
     "check:zxnext-wasm-size": "node dev/scripts/check-zxnext-wasm-size.cjs",
-    "next-roms:fetch": "node dev/scripts/next-roms-fetch.cjs",
-    "next-sd:build": "node dev/scripts/build-next-sd-image.cjs",
-    "next-roms:check": "node dev/scripts/next-roms-check.cjs",
     "cbm-roms:check": "node dev/scripts/cbm-roms-check.cjs",
     "cbm-tests:fetch": "node dev/scripts/cbm-tests-fetch.cjs",
     "tec1g-roms:fetch": "node dev/scripts/tec1g-roms-fetch.cjs",
@@ -317,13 +312,6 @@
         "to": "roms",
         "filter": [
           "**/*"
-        ]
-      },
-      {
-        "from": ".local/next-sd-stage",
-        "to": "next-sd",
-        "filter": [
-          "nextzxos-26.11.cim.gz"
         ]
       },
       {

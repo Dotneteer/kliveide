@@ -53,7 +53,7 @@ read and when you write. This is the single most common way to corrupt a sidecar
 
 | What | Where |
 |---|---|
-| The NEX | `dev/experiments/testprojects/disann/ScrollNutter.nex` |
+| The NEX | `dev/experiments/testprojects/disann/ScrollNutter.nex`, git-ignored: after `npm run next-distro:fetch`, `node dev/scripts/next-distro/copy-file.cjs nextzxos-26.11 demos/scrollnutter/ScrollNutter.nex dev/experiments/testprojects/disann/ScrollNutter.nex` |
 | Its sidecar | `dev/experiments/testprojects/disann/ScrollNutter.nex.dis` |
 | Next register reference | `dev/vendor/next-fpga/3.02.01/nextreg.txt` |
 | I/O port reference | `dev/vendor/next-fpga/3.02.01/ports.txt` |

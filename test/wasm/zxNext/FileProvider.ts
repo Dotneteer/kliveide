@@ -1,6 +1,7 @@
-import path from "path";
+import path, { isAbsolute } from "path";
 import fs from "fs";
 import { IFileProvider } from "@renderer/core/IFileProvider";
+import { readPublicFile } from "../../harness/zxnext/core/roms";
 
 /**
  * This class implements a file provider to read and write files throught the main process
@@ -19,8 +20,7 @@ export class FileProvider implements IFileProvider {
    * @returns The contents of a file as an Uint8Array instance
    */
   async readBinaryFile(path: string): Promise<Uint8Array> {
-    const fullPath = this.resolvePath(path);
-    return fs.readFileSync(fullPath);
+    return isAbsolute(path) ? fs.readFileSync(path) : readPublicFile(path);
   }
 
   writeTextFile(_path: string, _contents: string, _encoding?: string): Promise<void> {

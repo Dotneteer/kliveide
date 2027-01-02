@@ -418,10 +418,11 @@ function installNodeDomShims() {
 
 /** The implicit Next model's ROM set (`src/common/zxnext/romSets.ts`) */
 function readZxNextBootRomImages() {
-  const { NEXT_ROM_FILES, nextRomPath } = require(resolve(root, "src/common/zxnext/romSets.ts"));
+  const { NEXT_ROM_FILES, nextRomAnnotationFile } = require(resolve(root, "src/common/zxnext/romSets.ts"));
   const { nextProfileOf } = require(resolve(root, "src/emu/machines/zxNext/nextProfiles.ts"));
+  const { readRom } = require("./next-distro/images.cjs");
   const setId = nextProfileOf().romSet;
-  const read = (file) => readFileSync(resolve(root, "src/public", nextRomPath(setId, file)));
+  const read = (file) => readRom(nextRomAnnotationFile(setId, file));
   return {
     nextRom: read(NEXT_ROM_FILES.nextRom),
     divMmcRom: read(NEXT_ROM_FILES.divMmcRom),

@@ -40,7 +40,8 @@ export function convertLongToShortName(
   const conflictDigits = Math.floor(Math.log10(conflict));
   const conflictStr = conflict.toString();
 
-  // --- Remove spaces from fname
+  // --- Remove spaces from fname; a name that had any is kept only by its long-name entries
+  const hadSpaces = /\s/.test(fname);
   fname = fname.replace(/\s/g, "");
 
   // --- Initialize
@@ -55,7 +56,7 @@ export function convertLongToShortName(
   let flags = 0;
 
   // --- Not 8.3 if starts with dot.
-  let is83 = fname.charAt(0) !== ".";
+  let is83 = fname.charAt(0) !== "." && !hadSpaces;
 
   // --- Skip leading dots.
   for (; fname.charAt(ptrIdx) === "."; ptrIdx++);

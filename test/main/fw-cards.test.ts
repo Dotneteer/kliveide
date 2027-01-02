@@ -8,7 +8,7 @@ import type { NextRomSetId } from "@common/zxnext/romSets";
 import { nextSdBaseImage } from "../harness/zxnext/core/sdCards";
 
 /*
- * The real TBBLUE.FW on Klive's SD base cards (`npm run next-sd:fetch`): firmware
+ * The real TBBLUE.FW on the distributions' base images (`npm run next-distro:fetch`): firmware
  * 1.44 (KS2 card), 1.45 (2.10 card) and 1.46 (26.11 card), read through the same FAT code the viewer's
  * menu item uses. `FW_REAL_FILES` (paths, platform delimiter) checks other files too, never in CI.
  */

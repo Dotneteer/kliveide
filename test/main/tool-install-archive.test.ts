@@ -4,7 +4,7 @@ import path from "path";
 import zlib from "zlib";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { extractArchive, safeJoin } from "@main/tool-install/archive";
+import { extractArchive, readTarGzFiles, readZipFiles, safeJoin } from "@main/tool-install/archive";
 
 type TarEntry = { name: string; data?: string; mode?: number; type?: "0" | "5"; prefix?: string };
 
@@ -160,5 +160,47 @@ describe("tool-install archive extraction", () => {
       "zxbc",
       "zxbpp"
     ]);
+  });
+});
+
+describe("reading an archive's files without extracting it", () => {
+  let dir: string;
+  beforeEach(() => (dir = fs.mkdtempSync(path.join(os.tmpdir(), "klive-archive-read-"))));
+  afterEach(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const write = (name: string, data: Buffer) => {
+    const file = path.join(dir, name);
+    fs.writeFileSync(file, data);
+    return file;
+  };
+  const read = async (file: string) => {
+    const files: Record<string, string> = {};
+    for await (const entry of readTarGzFiles(file)) files[entry.path] = entry.data.toString();
+    return files;
+  };
+
+  it("gives a .tar.gz's files, folders left out", async () => {
+    const big = "x".repeat(200_000);
+    const entries: TarEntry[] = [{ name: "top/", type: "5" }, { name: "top/a", data: "A" }, { name: "top/empty" }, { name: "b", prefix: "deep", data: big }];
+    expect(await read(write("a.tar.gz", tarGz(entries, "ustar")))).toEqual({ "top/a": "A", "top/empty": "", "deep/b": big });
+  });
+
+  it("takes a long path from GNU's L entry and a PAX header, for the next file only", async () => {
+    const long = `top/${"folder/".repeat(20)}file.txt`;
+    for (const [type, data] of [["L", `${long}\0`], ["x", `${long.length + 10} path=${long}\n`]]) {
+      const entries = [{ name: "long", type, data }, { name: "cut", data: "1" }, { name: "next", data: "2" }] as unknown as TarEntry[];
+      expect(await read(write("l.tar.gz", tarGz(entries, "gnu")))).toEqual({ [long]: "1", next: "2" });
+    }
+  });
+
+  it("refuses a link and an archive that ends early", async () => {
+    const link = [{ name: "a", type: "2" }] as unknown as TarEntry[];
+    await expect(read(write("s.tar.gz", tarGz(link, "ustar")))).rejects.toThrow("unsupported type");
+    const whole = zlib.gunzipSync(tarGz([{ name: "a", data: "y".repeat(2000) }], "ustar"));
+    await expect(read(write("e.tar.gz", zlib.gzipSync(whole.subarray(0, 1000))))).rejects.toThrow("ends in the middle");
+  });
+
+  it("gives a .zip's files", () => {
+    const files = [...readZipFiles(write("a.zip", zip([{ name: "top/" }, { name: "top/a", data: "A" }])))];
+    expect(files.map((f) => [f.path, f.data.toString()])).toEqual([["top/a", "A"]]);
   });
 });

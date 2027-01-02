@@ -33,6 +33,7 @@ export default defineConfig({
           unitTestWorker: resolve(__dirname, "../src/main/unit-tests/unitTestWorker.ts"),
           // --- The `klive` command line, run by Klive's binary in Node mode
           // --- (`dev/plans/COMMAND_LINE_AUTOMATION_PLAN.md` D1, D12)
+          distroWorker: resolve(__dirname, "../src/main/next-distro/distroWorker.ts"),
           cli: resolve(__dirname, "../src/cli/index.ts")
         },
         // Created separate entry-specific externals

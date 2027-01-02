@@ -34,9 +34,26 @@ export type DownloadOptions = {
   expectedBytes?: number;
   /** Describes the server's refusal: "Cannot download <what>. Server returned 404 Not Found." */
   what?: string;
+  /** Stop with a `DownloadTooLargeError` when more than this arrives. */
+  maxBytes?: number;
 };
 
 export type DownloadResult = { bytes: number; sha256: string };
+
+/** The server answered, but not with the file */
+export class DownloadHttpError extends Error {
+  constructor(what: string, readonly status: number, statusText: string) {
+    super(`Cannot download ${what}. Server returned ${status} ${statusText}.`);
+    this.name = "DownloadHttpError";
+  }
+}
+
+export class DownloadTooLargeError extends Error {
+  constructor(what: string, maxBytes: number) {
+    super(`Cannot download ${what}. It is larger than ${maxBytes} bytes.`);
+    this.name = "DownloadTooLargeError";
+  }
+}
 
 export class DownloadCancelledError extends Error {
   constructor() {
@@ -70,7 +87,7 @@ export async function downloadToFile(
     throw error;
   }
   if (!response.ok) {
-    throw new Error(`Cannot download ${what}. Server returned ${response.status} ${response.statusText}.`);
+    throw new DownloadHttpError(what, response.status, response.statusText);
   }
 
   const lengthHeader = Number(response.headers?.get("content-length") ?? "");
@@ -81,6 +98,9 @@ export async function downloadToFile(
   try {
     const write = (chunk: Uint8Array) => {
       if (signal?.aborted) throw new DownloadCancelledError();
+      if (options.maxBytes !== undefined && receivedBytes + chunk.length > options.maxBytes) {
+        throw new DownloadTooLargeError(what, options.maxBytes);
+      }
       fs.writeSync(out, chunk);
       hash.update(chunk);
       receivedBytes += chunk.length;

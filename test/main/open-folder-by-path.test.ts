@@ -104,6 +104,20 @@ describe("openFolderByPath", () => {
       expect(restoredProjectBreakpoints()).toEqual([[expect.objectContaining({ address: 0x8000 })]]);
     });
 
+    it("stay with a machine the user is told about", async () => {
+      changeMachineType.mockResolvedValue("declined");
+      getState.mockReturnValue({ project: {}, emulatorState: { machineId: "sp48", modelId: "pal" } });
+      const { openFolderByPath } = await import("@main/projects");
+
+      await openFolderByPath(folderPath);
+      expect(showMessageBox).toHaveBeenCalledTimes(1);
+      expect(showMessageBox.mock.calls[0][0]).toMatchObject({
+        type: "info",
+        message: "Klive uses the ZX Spectrum 48K as the machine type.",
+        detail: expect.stringContaining("ZX Spectrum Next (KS2, core 3.02.04) cannot be started without downloading")
+      });
+    });
+
     it("are not installed on a machine another change superseded", async () => {
       changeMachineType.mockResolvedValue("superseded");
       const { openFolderByPath } = await import("@main/projects");
@@ -111,6 +125,21 @@ describe("openFolderByPath", () => {
       await openFolderByPath(folderPath);
       expect(restoredProjectBreakpoints()).toEqual([]);
     });
+  });
+
+  it("waits for the session's machine at startup: its download dialog may be open", async () => {
+    const { beginStartupMachine } = await import("@main/startupMachine");
+    const { openFolderByPath } = await import("@main/projects");
+    const ready = beginStartupMachine();
+
+    const opening = openFolderByPath(folderPath);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(changeMachineType).not.toHaveBeenCalled();
+    expect(restoreBreakpoints).not.toHaveBeenCalled();
+
+    ready();
+    expect(await opening).toBeNull();
+    expect(changeMachineType).toHaveBeenCalledTimes(1);
   });
 
   it("opens a loadable project without reporting anything", async () => {

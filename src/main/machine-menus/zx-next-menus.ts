@@ -16,7 +16,7 @@ import {
 } from "@common/structs/project-const";
 import { mainStore } from "@main/main-store";
 import { saveKliveProject } from "@main/projects";
-import { app, BrowserWindow, dialog } from "electron";
+import { app, BrowserWindow, dialog, shell } from "electron";
 import { dimMenuAction, setMediaAction } from "@common/state/actions";
 import { logEmuEvent } from "@main/registeredMachines";
 import { CimHandler } from "@main/fat32/CimHandlers";
@@ -30,16 +30,24 @@ import { NEXT_AUDIO_OUTPUTS, normalizeNextAudioOutput } from "@common/settings/n
 import { englishLabel } from "@common/i18n/labels";
 import { ensureSdCardBackupIfEnabled } from "./sd-card-backup";
 import { withSdCardAccess } from "../sd-card-access";
-import { availableCardOf, downloadedCards, workingCopyPath, writeCardFrom } from "@main/next-sd/nextSdCards";
-import { offerNextSdCardDownload } from "@main/next-sd/nextModelGate";
+import {
+  deleteOldCardDownloads,
+  isFile,
+  makeWorkingCopy,
+  oldCardDownloads,
+  romSetIdOf,
+  workingCopyPath
+} from "@main/next-distro/workingCards";
+import { distributionImage, userDistributions } from "@main/next-distro/nextDistributions";
+import { ensureNextDistribution } from "@main/next-distro/nextModelGate";
 import { checkNextSdCard } from "@main/next-sd/checkNextSdCard";
 import type { NextSdCardCheck } from "@common/zxnext/nextSdCardCheck";
-import { formatMegabytes } from "@common/zxnext/nextSdDownload";
+import { formatMegabytes } from "@common/utils/megabytes";
+import { NEXT_ROM_SETS } from "@common/zxnext/romSets";
 import { t } from "@common/i18n/i18n";
 import {
   NEXT_PROFILE_IDS,
-  nextProfileOf,
-  romSetOf
+  nextProfileOf
 } from "@emu/machines/zxNext/nextProfiles";
 import { getMachineName } from "@common/machines/machine-registry";
 import { MI_ZXNEXT } from "@common/machines/constants";
@@ -49,7 +57,7 @@ export const SD_CARD_FILE_FOLDER = "sdCardFileFolder";
 /**
  * The active Next model's default SD card (`dev/ai/zxnext-models.md` D7): each model has
  * its own working copy in the Klive home folder (`ks2.cim` for KS2 with core 3.02.01, the file every
- * earlier Klive wrote), made from its ROM set's base card (`@main/next-sd/nextSdCards`), so switching
+ * earlier Klive wrote), made from its ROM set's base image (`@main/next-distro/workingCards`), so switching
  * models never boots NextZXOS from a card of another release. A user-selected card (`MEDIA_SD_CARD`)
  * still overrides it.
  */
@@ -126,13 +134,12 @@ export const sdCardMenuRenderer: MachineMenuRenderer = (windowInfo) => {
       }
     }
   });
-  // --- The cards downloaded for the other models: a card the running
-  // --- model's set needs stays (Reset makes its working copy from it); the installer's is not listed
+  // --- The System/Next downloads: where they are, and Delete for the ones the running model does not need
   items.push({
-    id: "downloaded_sd_cards",
-    label: t("menu.next.downloadedCards"),
+    id: "next_distributions",
+    label: t("menu.next.distributions"),
     type: "submenu",
-    submenu: downloadedCardItems(emuWindow, romSetOf(nextProfileOf(appState.emulatorState?.modelId)).id)
+    submenu: distributionItems(emuWindow, romSetIdOf(appState.emulatorState?.modelId))
   });
   // --- The core update file on the card the Next boots from, in the TBU viewer; a read, so in any machine state
   items.push({ type: "separator" });
@@ -327,22 +334,19 @@ export const hotkeyMenuRenderer: MachineMenuRenderer = () => {
 };
 
 /**
- * Makes the model's default SD card working copy from its ROM set's base card on first use.
- * @returns Whether the working copy is there now. It is not when the base card is not on this machine
- * (this Klive ships only the default model's card) or is not the
- * manifest's card.
+ * Makes the model's default SD card working copy from its ROM set's base image on first use.
+ * @returns Whether the working copy is there now
  */
 export async function initializeZxSpectrumNext(modelId?: string): Promise<boolean> {
   const sdCardPath = workingCopyPath(modelId);
-  if (isExistingFile(sdCardPath)) return true;
-
-  const baseCard = availableCardOf(modelId);
-  if (!baseCard) return false;
+  if (isFile(sdCardPath)) return true;
   try {
-    // --- Written under a temporary name and checked, so a copy cut short never passes for a card
-    await writeCardFrom(baseCard, sdCardPath);
+    await makeWorkingCopy(modelId);
   } catch (err) {
-    await logEmuEvent(`The SD card could not be made from ${baseCard.file}: ${errorMessage(err)}`, "bright-red");
+    await logEmuEvent(
+      `The SD card ${sdCardPath} could not be made from ${distributionImage(romSetIdOf(modelId))}: ${errorMessage(err)}`,
+      "bright-red"
+    );
     return false;
   }
   // --- Create initial backup after copying
@@ -355,15 +359,23 @@ function errorMessage(err: unknown): string {
 }
 
 /**
- * Prepares the SD card of the Next model the emulator switches to (the machine's `setup`).
- * A model whose card is not on this computer goes through the gate: the
- * download dialog. Declining it declines the machine change.
- * @returns false when the model cannot run (its card is not here and the user did not get it)
+ * Prepares the Next model the emulator switches to (the machine's `setup`): first its distribution, which
+ * every Next needs for its ROMs whatever card it uses (`ensureNextDistribution` offers the download), then
+ * its SD card. Declining the download declines the machine change.
+ * @returns false when the model cannot run
  */
 export async function setupZxSpectrumNext(modelId?: string): Promise<false | void> {
   const targetModel = modelId ?? mainStore.getState().emulatorState?.modelId;
+  if (!(await ensureNextDistribution(targetModel))) {
+    await logEmuEvent(
+      `The ${nextModelName(targetModel)} needs System/Next with NextZXOS ${NEXT_ROM_SETS[romSetIdOf(targetModel)].nextZxOs}, ` +
+        "which is not on this computer",
+      "bright-red"
+    );
+    return false;
+  }
   // --- The model being switched to has its own default card (D7): make its working copy on first use
-  let hasDefaultCard = await initializeZxSpectrumNext(targetModel);
+  const hasDefaultCard = await initializeZxSpectrumNext(targetModel);
   // --- Check, if the SD Card is set at all. Another model's default card counts as no choice:
   // --- switching models switches default cards
   const appState = mainStore.getState();
@@ -372,20 +384,14 @@ export async function setupZxSpectrumNext(modelId?: string): Promise<false | voi
   if (sdCardFile && path.resolve(sdCardFile) === path.resolve(defaultSdCardOf(targetModel).workingCopy)) {
     // --- The model's own default card is no choice either: it is what the default branch sets
     sdCardFile = undefined;
-  } else if (sdCardFile && !isExistingFile(sdCardFile)) {
+  } else if (sdCardFile && !isFile(sdCardFile)) {
     // --- A card chosen earlier and moved or deleted since: the model's own card instead of no card
     await logEmuEvent(`ZX Spectrum Next SD card image not found: ${sdCardFile}; using the default card`, "yellow");
     sdCardFile = undefined;
   }
   if (!sdCardFile && !hasDefaultCard) {
-    const model = getMachineName(MI_ZXNEXT, nextProfileOf(targetModel).id);
-    await logEmuEvent(
-      `The SD card of the ${model} is not on this computer (no ${romSetOf(nextProfileOf(targetModel)).id} base card)`,
-      "bright-red"
-    );
-    if (!(await offerNextSdCardDownload(targetModel))) return false;
-    hasDefaultCard = await initializeZxSpectrumNext(targetModel);
-    if (!hasDefaultCard) return false;
+    await showCardNotMade(targetModel);
+    return false;
   }
   if (sdCardFile) {
     // --- Use the file stored in settings
@@ -404,6 +410,26 @@ export async function setupZxSpectrumNext(modelId?: string): Promise<false | voi
   return await checkBootCard(targetModel);
 }
 
+const nextModelName = (modelId: string | undefined): string => getMachineName(MI_ZXNEXT, nextProfileOf(modelId).id);
+
+/** Says that a model's own card could not be made; the Emulator pane has the reason */
+async function showCardNotMade(modelId: string | undefined): Promise<void> {
+  const window = BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0];
+  mainStore.dispatch(dimMenuAction(true));
+  try {
+    const options = {
+      type: "error" as const,
+      title: t("messages.sdCard.check.title"),
+      message: t("messages.sdCard.notMade", { model: nextModelName(modelId) }),
+      detail: t("messages.sdCard.notMadeDetail", { file: workingCopyPath(modelId) })
+    };
+    if (window) await dialog.showMessageBox(window, options);
+    else await dialog.showMessageBox(options);
+  } finally {
+    mainStore.dispatch(dimMenuAction(false));
+  }
+}
+
 /**
  * Checks the card the Next is about to boot from. A card NextZXOS
  * cannot boot opens one dialog that says why and offers what fits: the model's own card back (a broken
@@ -416,7 +442,7 @@ async function checkBootCard(modelId: string | undefined): Promise<false | void>
   const result = await withSdCardAccess(() => checkNextSdCard(card, modelId));
   if (result.status === "ok") return;
 
-  const model = getMachineName(MI_ZXNEXT, nextProfileOf(modelId).id);
+  const model = nextModelName(modelId);
   const ownCard = workingCopyPath(modelId);
   const isOwnCard = path.resolve(card) === path.resolve(ownCard);
   await logEmuEvent(`The SD card ${card} may not boot: ${checkSummary(result)}`, "bright-red");
@@ -444,17 +470,19 @@ async function checkBootCard(modelId: string | undefined): Promise<false | void>
   }
 
   if (response === 0) {
-    if (isOwnCard && isExistingFile(ownCard)) {
+    if (isOwnCard && isFile(ownCard)) {
       // --- D-9: never lose a card silently. The broken one is kept under another name.
       const aside = brokenCardName(ownCard, new Date());
       fs.renameSync(ownCard, aside);
       await logEmuEvent(`The previous SD card was kept as ${aside}`, "yellow");
-      if (!(await initializeZxSpectrumNext(modelId)) && !(await downloadAndInitialize(modelId))) {
+      if (!(await initializeZxSpectrumNext(modelId))) {
         fs.renameSync(aside, ownCard);
-        await logEmuEvent(`The SD card was not replaced: its base card is not on this computer`, "bright-red");
+        await logEmuEvent(`The SD card was not replaced`, "bright-red");
+        await showCardNotMade(modelId);
         return false;
       }
-    } else if (!(await initializeZxSpectrumNext(modelId)) && !(await downloadAndInitialize(modelId))) {
+    } else if (!(await initializeZxSpectrumNext(modelId))) {
+      await showCardNotMade(modelId);
       return false;
     }
     mainStore.dispatch(setMediaAction(MEDIA_SD_CARD, ownCard));
@@ -468,10 +496,6 @@ async function checkBootCard(modelId: string | undefined): Promise<false | void>
       await logSdCardEvent(picked);
     }
   }
-}
-
-async function downloadAndInitialize(modelId: string | undefined): Promise<boolean> {
-  return (await offerNextSdCardDownload(modelId)) && (await initializeZxSpectrumNext(modelId));
 }
 
 /** `ks3-30303.cim` -> `ks3-30303.broken-20261117-153000.cim` (D-9) */
@@ -520,44 +544,86 @@ function checkDetail(result: NextSdCardCheck, model: string): string {
   }
 }
 
-/** One item per downloaded base card: its name and size, and Delete */
-function downloadedCardItems(window: BrowserWindow, inUse: string): MachineMenuItem[] {
-  const cards = downloadedCards();
-  if (!cards.length) return [{ id: "downloaded_sd_cards_none", label: t("menu.next.noDownloadedCards"), enabled: false }];
-  return cards.map((card) => ({
-    id: `delete_sd_card_${card.setId}`,
-    label: t("menu.next.deleteDownloadedCard", { card: card.setId, size: formatMegabytes(card.bytes) }),
-    enabled: card.setId !== inUse,
-    click: async () => {
-      // --- The menu is rebuilt only on a state change, and deleting a file is none: the menu is
-      // --- dimmed while the question is up, and lighting it again after the delete rebuilds it
-      // --- without the card (and with the models that need it marked "download needed" again)
-      mainStore.dispatch(dimMenuAction(true));
-      try {
-        const result = await dialog.showMessageBox(window, {
-          type: "question",
-          buttons: [t("common.button.yes"), t("common.button.no")],
-          defaultId: 1,
-          cancelId: 1,
-          title: t("menu.next.downloadedCards"),
-          message: t("messages.sdCard.deleteDownloaded", { card: card.setId })
+/** One submenu per distribution on this computer, then the cards an earlier Klive downloaded */
+function distributionItems(window: BrowserWindow, inUse: string): MachineMenuItem[] {
+  const items: MachineMenuItem[] = userDistributions().map(({ setId, file, bytes }) => {
+    const release = `NextZXOS ${NEXT_ROM_SETS[setId].nextZxOs}`;
+    return {
+      id: `next_distribution_${setId}`,
+      label: t("menu.next.distribution", { release, size: formatMegabytes(bytes) }),
+      type: "submenu",
+      submenu: [
+        { id: `next_distribution_path_${setId}`, label: file, enabled: false },
+        { type: "separator" },
+        {
+          id: `show_next_distribution_${setId}`,
+          label: t("menu.next.showInFolder"),
+          click: async () => shell.showItemInFolder(file)
+        },
+        {
+          id: `delete_next_distribution_${setId}`,
+          label: t("menu.next.deleteDistribution"),
+          enabled: setId !== inUse,
+          click: async () => {
+            await confirmAndDelete(window, t("messages.sdCard.deleteDistribution", { release, file }), () => {
+              // --- The image is read-only, and Windows does not delete such a file
+              fs.chmodSync(file, 0o644);
+              fs.rmSync(file);
+              return `Deleted ${file}`;
+            });
+          }
+        }
+      ]
+    };
+  });
+  if (!items.length) items.push({ id: "next_distributions_none", label: t("menu.next.noDistributions"), enabled: false });
+  const old = oldCardDownloads();
+  if (old.files.length) {
+    items.push({ type: "separator" });
+    items.push({
+      id: "delete_old_sd_cards",
+      label: t("menu.next.deleteOldCards", { size: formatMegabytes(old.bytes) }),
+      click: async () => {
+        const files = old.files.join("\n");
+        await confirmAndDelete(window, t("messages.sdCard.deleteOldCards", { files }), () => {
+          deleteOldCardDownloads();
+          return `Deleted the SD cards an earlier Klive downloaded: ${old.files.join(", ")}`;
         });
-        if (result.response !== 0) return;
-        fs.rmSync(card.file, { force: true });
-      } finally {
-        mainStore.dispatch(dimMenuAction(false));
       }
-      await logEmuEvent(`Deleted the downloaded SD card ${card.file}`);
-    }
-  }));
+    });
+  }
+  return items;
 }
 
-function isExistingFile(file: string): boolean {
+/**
+ * Asks, deletes and logs. The menu is rebuilt only on a state change, and deleting a file is none: the
+ * menu is dimmed while the question is up, and lighting it again afterwards rebuilds it without the file
+ * (and with the models that need it marked "download needed" again).
+ */
+async function confirmAndDelete(window: BrowserWindow, message: string, remove: () => string): Promise<void> {
+  let outcome: string;
+  let failed = false;
+  mainStore.dispatch(dimMenuAction(true));
   try {
-    return fs.statSync(file).isFile();
-  } catch {
-    return false;
+    const result = await dialog.showMessageBox(window, {
+      type: "question",
+      buttons: [t("common.button.yes"), t("common.button.no")],
+      defaultId: 1,
+      cancelId: 1,
+      title: t("menu.next.distributions"),
+      message
+    });
+    if (result.response !== 0) return;
+    try {
+      outcome = remove();
+    } catch (err) {
+      failed = true;
+      outcome = `The files could not be deleted: ${errorMessage(err)}`;
+    }
+  } finally {
+    mainStore.dispatch(dimMenuAction(false));
   }
+  await logEmuEvent(outcome, failed ? "bright-red" : undefined);
 }
 
 function getDefaultSdCardFile(): string {
@@ -572,13 +638,12 @@ async function resetToDefaultSdCardFile(): Promise<void> {
   const { workingCopy: sdCardPath } = defaultSdCardOf();
   const modelId = mainStore.getState().emulatorState?.modelId;
 
-  // --- Without the base card there is nothing to reset to (D-7: a working copy runs without one,
-  // --- only Reset needs it): offer the download. Declined, the working copy stays as it is.
-  if (!availableCardOf(modelId) && !(await offerNextSdCardDownload(modelId))) {
-    await logEmuEvent(`The SD card was not reset: its base card is not on this computer`, "bright-red");
+  // --- Without the base image there is nothing to reset to: offer the download. Declined, the working
+  // --- copy stays as it is.
+  if (!(await ensureNextDistribution(modelId))) {
+    await logEmuEvent(`The SD card was not reset: System/Next is not on this computer`, "bright-red");
     return;
   }
-  const baseCard = availableCardOf(modelId);
 
   // --- Rewriting the image must not overlap with emulated sector I/O or a file copy, all of
   // --- which work on the very same file.
@@ -592,7 +657,7 @@ async function resetToDefaultSdCardFile(): Promise<void> {
     // --- The fresh card replaces the working copy only once it is complete and checked: a failed
     // --- reset leaves the user's card as it was
     try {
-      await writeCardFrom(baseCard, sdCardPath);
+      await makeWorkingCopy(modelId);
     } catch (err) {
       return errorMessage(err);
     }
@@ -606,7 +671,7 @@ async function resetToDefaultSdCardFile(): Promise<void> {
     return undefined;
   });
   if (failure) {
-    await logEmuEvent(`The SD card could not be reset from ${baseCard.file}: ${failure}`, "bright-red");
+    await logEmuEvent(`The SD card could not be reset: ${failure}`, "bright-red");
     return;
   }
 
@@ -639,20 +704,18 @@ export function activeSdCardFile(): string | undefined {
  */
 export function nextSdCardFileFor(modelId: string | undefined): string {
   const selected = mainStore.getState().media?.[MEDIA_SD_CARD];
-  if (selected && !isAnotherModelsDefaultSdCard(selected, modelId) && isExistingFile(selected)) return selected;
+  if (selected && !isAnotherModelsDefaultSdCard(selected, modelId) && isFile(selected)) return selected;
   return defaultSdCardOf(modelId).workingCopy;
 }
 
 /**
- * Makes sure the card a Next model boots from is on this computer: made from a base card that is,
- * or downloaded through the gate
- * @returns false when the card is not here and the user did not get it
+ * Makes sure a Next model can run: its distribution is on this computer (the gate offers the download) and
+ * the card it boots from is there
+ * @returns false when it is not and the user did not get it
  */
 export async function ensureNextSdCardFor(modelId: string | undefined): Promise<boolean> {
-  if (isExistingFile(nextSdCardFileFor(modelId))) return true;
-  if (await initializeZxSpectrumNext(modelId)) return true;
-  if (!(await offerNextSdCardDownload(modelId))) return false;
-  return await initializeZxSpectrumNext(modelId);
+  if (!(await ensureNextDistribution(modelId))) return false;
+  return isFile(nextSdCardFileFor(modelId)) || (await initializeZxSpectrumNext(modelId));
 }
 
 /** The Next's SD card (card 0): the image selected in its slot, or the model's own working copy */

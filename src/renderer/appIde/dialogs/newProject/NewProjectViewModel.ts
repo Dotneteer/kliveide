@@ -1,6 +1,6 @@
 import { t } from "@common/i18n/i18n";
 import { favoriteKey } from "@common/machines/machine-favorites";
-import { formatMegabytes } from "@common/zxnext/nextSdDownload";
+import { formatMegabytes } from "@common/utils/megabytes";
 import type { MessageKey } from "@common/i18n/keys.generated";
 
 import {

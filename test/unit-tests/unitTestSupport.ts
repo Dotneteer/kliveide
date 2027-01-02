@@ -13,6 +13,7 @@ import { runUnitTests } from "@main/unit-tests/UnitTestRunner";
 import { KLIVE_UNIT_TEST_INCLUDE } from "@main/unit-tests/includes/kliveInclude";
 import { MI_HT1080Z, MI_SPECTRUM_128, MI_SPECTRUM_3E, MI_SPECTRUM_48, MI_TVC, MI_ZXNEXT, MI_ENTERPRISE, MI_SAM_COUPE } from "@common/machines/constants";
 
+import { readPublicFile } from "../harness/zxnext/core/roms";
 import { buildSp48Wasm, productionOutput as sp48Output } from "../../dev/scripts/build-sp48-wasm.cjs";
 import { buildSp128Wasm, productionOutput as sp128Output } from "../../dev/scripts/build-sp128-wasm.cjs";
 import { buildSpP3eWasm, productionOutput as spp3eOutput } from "../../dev/scripts/build-spp3e-wasm.cjs";
@@ -35,7 +36,7 @@ export class RepoFileProvider implements IFileProvider {
     return readFileSync(this.resolve(path), "utf8");
   }
   async readBinaryFile(path: string): Promise<Uint8Array> {
-    return new Uint8Array(readFileSync(this.resolve(path)));
+    return isAbsolute(path) ? new Uint8Array(readFileSync(path)) : readPublicFile(path);
   }
   writeTextFile(): Promise<void> {
     throw new Error("read-only");

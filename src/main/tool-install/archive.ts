@@ -24,6 +24,13 @@ export type ExtractedEntry = {
   mode: number;
 };
 
+/** A file read straight from an archive */
+export type ArchiveFile = {
+  /** Its path in the archive, with "/" separators; not checked for `..` */
+  path: string;
+  data: Buffer;
+};
+
 export function extractArchive(
   archiveFile: string,
   outputFolder: string,
@@ -117,9 +124,10 @@ type ZipEntry = {
 
 /**
  * The files of a zip, after stripping and filtering, read from its central directory. Folder entries
- * are created on the way (they hold no data), so a kept empty folder survives.
+ * are created on the way (they hold no data), so a kept empty folder survives; without an output folder
+ * nothing is written.
  */
-function* zipEntries(buffer: Buffer, outputFolder: string, options: ExtractOptions): Generator<ZipEntry> {
+function* zipEntries(buffer: Buffer, outputFolder: string | undefined, options: ExtractOptions): Generator<ZipEntry> {
   let offset = findZipCentralDirectoryOffset(buffer);
 
   while (offset < buffer.length && buffer.readUInt32LE(offset) === 0x02014b50) {
@@ -140,7 +148,7 @@ function* zipEntries(buffer: Buffer, outputFolder: string, options: ExtractOptio
     const entryPath = stripEntry(rawName, options.stripComponents);
     if (entryPath === undefined) continue;
     if (rawName.endsWith("/")) {
-      fs.mkdirSync(safeJoin(outputFolder, entryPath), { recursive: true });
+      if (outputFolder) fs.mkdirSync(safeJoin(outputFolder, entryPath), { recursive: true });
       continue;
     }
     if (options.include && !options.include(entryPath)) continue;
@@ -163,6 +171,92 @@ function* zipEntries(buffer: Buffer, outputFolder: string, options: ExtractOptio
       compressedData: buffer.subarray(dataOffset, dataOffset + compressedSize)
     };
   }
+}
+
+/** The files of a zip, one at a time, without writing them anywhere */
+export function* readZipFiles(zipFile: string): Generator<ArchiveFile> {
+  for (const entry of zipEntries(fs.readFileSync(zipFile), undefined, {})) {
+    const raw = entry.compressionMethod === 8 ? zlib.inflateRawSync(entry.compressedData) : entry.compressedData;
+    yield { path: entry.entryPath, data: inflateEntry(entry, raw) };
+  }
+}
+
+/**
+ * The files of a `.tar.gz`, one at a time as the archive is decompressed, without writing them anywhere.
+ * Long paths are read from either form (a PAX header's `path`, GNU's `L` entry). A link or a device is
+ * refused rather than skipped: the caller wants everything the archive holds.
+ */
+export async function* readTarGzFiles(tarGzFile: string, signal?: AbortSignal): AsyncGenerator<ArchiveFile> {
+  const input = fs.createReadStream(tarGzFile, { signal });
+  const gunzip = zlib.createGunzip();
+  // --- `pipe` does not forward errors: a failed read must end the loop below
+  input.on("error", (err) => gunzip.destroy(err));
+  const chunks = input.pipe(gunzip)[Symbol.asyncIterator]();
+  let parts: Buffer[] = [];
+  let available = 0;
+  /** The next `count` bytes; undefined when the archive ends before the first of them */
+  const take = async (count: number): Promise<Buffer | undefined> => {
+    while (available < count) {
+      const { done, value } = await chunks.next();
+      if (done) {
+        if (available === 0) return undefined;
+        throw new Error("The archive ends in the middle of an entry.");
+      }
+      parts.push(value as Buffer);
+      available += (value as Buffer).length;
+    }
+    const all = parts.length === 1 ? parts[0] : Buffer.concat(parts);
+    parts = all.length > count ? [all.subarray(count)] : [];
+    available = all.length - count;
+    return all.subarray(0, count);
+  };
+
+  let longPath: string | undefined;
+  try {
+    for (;;) {
+      const header = await take(512);
+      if (!header || header.every((value) => value === 0)) return;
+      const size = parseInt(readTarString(header, 124, 12) || "0", 8);
+      const type = readTarString(header, 156, 1);
+      const padded = size ? await take(Math.ceil(size / 512) * 512) : Buffer.alloc(0);
+      if (!padded) throw new Error("The archive ends in the middle of an entry.");
+      const data = padded.subarray(0, size);
+      if (type === "x") {
+        longPath = paxPath(data) ?? longPath;
+      } else if (type === "L") {
+        longPath = readTarString(data, 0, data.length);
+      } else if (type === "" || type === "0") {
+        const ustar = header.toString("latin1", 257, 265) === "ustar\u000000";
+        const prefix = ustar ? readTarString(header, 345, 155) : "";
+        const name = readTarString(header, 0, 100);
+        const entryPath = stripEntry(longPath ?? (prefix ? `${prefix}/${name}` : name));
+        longPath = undefined;
+        if (entryPath) yield { path: entryPath, data };
+      } else if (type === "5") {
+        longPath = undefined;
+      } else if (type !== "g") {
+        throw new Error(`The archive has an entry of an unsupported type (${type}).`);
+      }
+    }
+  } finally {
+    input.destroy();
+    gunzip.destroy();
+  }
+}
+
+/** The `path` record of a PAX header: records are `<length> <key>=<value>\n`, the length in bytes */
+function paxPath(data: Buffer): string | undefined {
+  let offset = 0;
+  let found: string | undefined;
+  while (offset < data.length) {
+    const space = data.indexOf(0x20, offset);
+    const length = Number(data.toString("latin1", offset, space));
+    if (space < 0 || !(length > 0)) break;
+    const record = data.toString("utf8", space + 1, offset + length - 1);
+    if (record.startsWith("path=")) found = record.slice(5);
+    offset += length;
+  }
+  return found;
 }
 
 /** The entry's bytes: stored data as it is, deflated data as inflated; checked against the recorded size. */
