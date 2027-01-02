@@ -4218,6 +4218,8 @@ export type MessageKey =
   | "messages.snapshot.lossyHint"
   | "messages.snapshot.saveTitle"
   | "messages.snapshot.title"
+  | "messages.standIn.reason"
+  | "messages.standIn.uses"
   | "messages.state.loadAnyway"
   | "messages.state.saveTitle"
   | "messages.state.title"

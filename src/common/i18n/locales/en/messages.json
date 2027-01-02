@@ -1000,5 +1000,19 @@
   "@messages.rc2014.monitorSwitch": {
     "context": "Button of a question box when the user runs a program on the RC2014 (a Z80 computer kit built from plug-in circuit boards; its screen is a serial terminal): puts the built-in program's ROM back into the machine and starts the user's program.",
     "maxChars": 24
+  },
+  "messages.standIn.uses": "Klive uses the {machine} as the machine type.",
+  "@messages.standIn.uses": {
+    "context": "Message box after the user cancelled the download of a ZX Spectrum Next's system software, at startup or when opening a Next project: the machine that runs instead.",
+    "placeholders": {
+      "machine": "The machine's name, shown verbatim, e.g. 'ZX Spectrum 48K'"
+    }
+  },
+  "messages.standIn.reason": "The {model} cannot be started without downloading its system software. To download it later, select the machine again.",
+  "@messages.standIn.reason": {
+    "context": "Message box after the user cancelled the download of a ZX Spectrum Next's system software, at startup or when opening a Next project: the detail under 'Klive uses the ... as the machine type.'",
+    "placeholders": {
+      "model": "The Next model's name, shown verbatim, e.g. 'ZX Spectrum Next (KS3, core 3.03.03)'"
+    }
   }
 }

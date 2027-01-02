@@ -244,6 +244,8 @@ writable card, and the Next booted. Cancel leaves no file and the 48K running; s
 - The code is `src/main/next-distro/` (`nextModelGate.ts`, `distroService.ts`, `distroJobs.ts`, `prepareModel.ts`, `workingCards.ts`) and `dialogs/nextDistro/`. The old download dialog and service are gone.
 - The old cards are offered for deletion in Machine > SD Card > *System/Next Downloads*, only when there are any.
 - A ROM annotation of a missing set offers the download from the menu and from `rom-ann-open`/`rom-ann-new`.
+- A project the IDE reopens at startup waits for the session's machine (`startupMachine.ts`): the author's own project met "Machine controller not available" when the dialog stayed open a while.
+- After a declined download, a message names the machine that runs instead and says why (`standInMessage.ts`), at startup and when opening a Next project.
 
 What Phase 4 must know:
 - **Windows is unchecked**: paths, permissions, the read-only image, and a portable Klive, whose data folder lies inside the program's folder (the "inside the app" check uses the resources folder there).
