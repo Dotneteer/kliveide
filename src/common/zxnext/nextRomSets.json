@@ -81,6 +81,14 @@
         "loadBytesResume": "0x05e2",
         "saveBytes": "0x04c2"
       }
+    },
+    "distribution": {
+      "fileCount": 1235,
+      "unpackedSize": 92582053,
+      "approxDownloadSize": 53555430,
+      "contentSha256": "8d73613bc4b753ffbed44a91d9b54b18c7268d50dd0e0f3e4c21850c9fc4ada5",
+      "date": "2023-06-05T17:08:51.000Z",
+      "imageSize": 97058816
     }
   },
   "nextzxos-2.10": {
@@ -165,6 +173,14 @@
         "loadBytesResume": "0x05e2",
         "saveBytes": "0x04c2"
       }
+    },
+    "distribution": {
+      "fileCount": 1345,
+      "unpackedSize": 125292528,
+      "approxDownloadSize": 72748703,
+      "contentSha256": "541474ee6530eefddab2ce72bc8498b4583211beb0e6d9e26b2db17dec9f9399",
+      "date": "2026-05-28T06:51:28.000Z",
+      "imageSize": 130351104
     }
   },
   "nextzxos-26.11": {
@@ -242,6 +258,14 @@
         "loadBytesResume": "0x05e2",
         "saveBytes": "0x04c2"
       }
+    },
+    "distribution": {
+      "fileCount": 1501,
+      "unpackedSize": 133314958,
+      "approxDownloadSize": 76556825,
+      "contentSha256": "d03b997956776789bcd39141209e431f118900188f59bd718fc8dccd92a0072c",
+      "date": "2026-11-08T16:59:40.000Z",
+      "imageSize": 138477568
     }
   }
 }

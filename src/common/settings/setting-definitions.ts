@@ -101,6 +101,7 @@ import {
   SETTING_EMU_KEYBOARD_HEIGHT,
   SETTING_EMU_AUDIO_MIXER,
   SETTING_EMU_KEYBOARD_HEIGHTS,
+  SETTING_NEXT_DISTRO_LOCATIONS,
   SETTING_EMU_SHOW_PERFORMANCE_INFO,
   SETTING_EDITOR_QUICK_SUGGESTION_DELAY,
   SETTING_EDITOR_ALLOW_BACKGROUND_COMPILE
@@ -648,6 +649,15 @@ const settingDefinitions: Setting[] = [
     defaultValue: {},
     saveWithIde: true,
     boundTo: "emu"
+  },
+  {
+    // --- The folder of each downloaded ZX Spectrum Next distribution (`NextDistroLocations`)
+    id: SETTING_NEXT_DISTRO_LOCATIONS,
+    title: "(ZX Spectrum Next distributions)",
+    type: "object",
+    defaultValue: {},
+    saveWithIde: true,
+    volatile: true
   },
   {
     // --- Each machine's keyboard height, keyed by machine ID (issue #1377). A machine with no

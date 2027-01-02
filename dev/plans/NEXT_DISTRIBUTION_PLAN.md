@@ -1,6 +1,6 @@
 # ZX Spectrum Next: download System/Next instead of shipping it
 
-Status: **draft, nothing is implemented** (2027-01-02). Branch: `next-distribution-download`. Target: **0.74.0**.
+Status: **Phases 0 and 1 are done** (2027-01-02); nothing a user sees has changed yet. Branch: `next-distribution-download`. Target: **0.74.0**.
 §8 lists the open questions; none blocks Phases 0 and 1.
 
 ## 1. Why
@@ -119,7 +119,7 @@ It replaces `nextSdDownload` and keeps its MVC structure. Draft (English) conten
 >
 > **[Download]** [Use a downloaded copy...] [Cancel]
 
-(The sizes come from the manifest. The space needed is the archive, the base image and the model's working card together; Phase 1 measures the images.) The license name opens the license on SpecNext's GitLab.
+(The sizes come from the manifest. The space needed is the archive, the base image and the model's working card together: about 355 MB for 26.11, of which about 280 MB stays.) The license name opens the license on SpecNext's GitLab.
 
 **Checks before the download starts:** the folder can be written to, has room, and is not inside the
 app. The working card goes to the Klive folder, so its room is checked there. If the chosen folder already holds a good base image of the set, Klive uses it and downloads nothing.
@@ -167,17 +167,39 @@ Rules for it:
 - Keep it private: it holds the Next ROMs and SD cards.
 - To update it before Phase 6, push `master`, the other branches and the tags only, never `--mirror`.
 
-### Phase 1 - The distribution service (no UI)
-1. Add the `distribution` records to `nextRomSets.json` and `romSets.ts`, with a script that computes them from a pinned commit.
-2. `src/main/next-distro/`: locations and settings (D4, D5), download, build the base image, verify, import (D9). Reuse
-   `tool-install/download.ts` and `archive.ts`. **`extractArchiveAsync` handles only `.zip` off the main thread**: give
-   `.tar.gz` a streaming path with progress and cancel.
-3. The image builder as a shared module in a worker (D6), taking the files straight from the archive, with no unpacked copy on disk. Record the real image
-   sizes and build times for the three sets here, and check that reading the five ROMs from an image adds no noticeable start-up delay.
-4. `npm run next-distro:fetch`.
+### Phase 1 - The distribution service (no UI): done (2027-01-02)
+`src/main/next-distro/`; nothing in the app calls it yet.
 
-*Tests:* a local server and a small made-up archive cover success, no `Content-Length`, cancel in each step, a changed file, a missing file, an extra file,
-a path that escapes the image, a full disk, an unwritable folder, a foreign file with the image's name, and a damaged image. Nothing in the unit tests uses the real distribution.
+| File | What it does |
+|---|---|
+| `obtainDistribution.ts` | Checks the folder and its room, downloads or takes the user's file, makes and checks the image. Knows no settings |
+| `imageJob.ts`, `distroWorker.ts`, `runDistroWorker.ts` | Making and checking an image, in a worker |
+| `cardImage.ts`, `cimReader.ts`, `distroContents.ts` | The image builder, a reader that never opens an image for writing, the contents digest |
+| `nextDistributions.ts` | Where each set is (setting `emuOptions.nextDistroLocations`), its state, and its ROMs |
+| `plainFetch.ts` | The download client |
+
+`npm run next-distro:fetch` runs the same code for developers; `npm run next-distro:record` writes a set's `distribution` record.
+
+**Measured** (the author's Mac, 2027-01-02):
+
+| Set | Files | Archive | Image | Download | Make the image | Check it |
+|---|---|---|---|---|---|---|
+| `nextzxos-2.08` | 1235 | 53.6 MB | 97.1 MB | 33 s | 0.6 s | 0.3 s |
+| `nextzxos-2.10` | 1345 | 72.7 MB | 130.4 MB | 80 s | 0.7 s | 0.3 s |
+| `nextzxos-26.11` | 1501 | 76.6 MB | 138.5 MB | 59 s | 0.8 s | 0.3 s |
+
+Reading and checking a set's five ROMs takes 1 to 3 ms, so start-up does not get slower. All four Next models booted from copies of the new images.
+Given the old card's files, the new builder gave the published 26.11 card byte for byte (before the fix to names below).
+
+What the later phases must know:
+- **GitLab refuses archives (HTTP 406) to Node's `fetch` and Electron's `net.fetch`**, which mark each request as a web page's (`Sec-Fetch-Mode`). A copy in GitLab's cache
+  hides it. `plainFetch.ts` uses Node's HTTPS client and must stay. It does not use the system's proxy: a user behind one needs the offline route (D9), and the dialog should say so.
+- **Base images are read-only files, and a copy inherits that**: the working card must be made writable (Phase 3). Klive's readers of a `.cim` other than `CimReader` try to open it for writing.
+- Steps 2 and 3 of the dialog take about a second together; only the download needs a time estimate.
+- `obtainDistribution` does not record the folder: the caller calls `recordDistribution` after success.
+- **Two old bugs were fixed on the way, for the changeset:** a name that is 8.3 but for its spaces lost them on Next SD cards (`docs/cpm/BIOS API.txt` became `BIOSAPI.txt`, also on the cards
+  Klive ships today and with `ncp`), and lower-case 8.3 names were listed in upper case by the Disk Explorer.
+- `dev/scripts/build-next-sd-image.cjs` still makes the published cards; it goes in Phase 4 with them.
 
 ### Phase 2 - Reading the ROMs from it
 1. Reading ROMs out of the base image (D5) in the main process and the CLI. The CLI reads the app's recorded location, accepts

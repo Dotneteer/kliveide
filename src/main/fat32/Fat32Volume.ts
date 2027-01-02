@@ -56,7 +56,15 @@ export class Fat32Volume {
   private _allocSearchStart = 0;
   private _lastCluster = 0;
 
-  constructor(public readonly file: CimFile) {}
+  /**
+   * @param file The card image
+   * @param now The clock every date on the volume and its serial number come from; a fixed one makes
+   * the same files give the same image
+   */
+  constructor(
+    public readonly file: CimFile,
+    public readonly now: () => Date = () => new Date()
+  ) {}
 
   get mbrSector(): FatMasterBootRecord {
     return this._mbrSector ?? (this._mbrSector = new FatMasterBootRecord(this.file.readSector(0)));
@@ -188,7 +196,7 @@ export class Fat32Volume {
     bs.BS_DrvNum = 0x80;
     bs.BS_Reserved1 = 0;
     bs.BS_BootSig = EXTENDED_BOOT_SIGNATURE;
-    bs.BS_VolID = new Date().valueOf() & 0xffffffff;
+    bs.BS_VolID = this.now().valueOf() & 0xffffffff;
     bs.BS_VolLab = volumeName.substring(0, 11).padEnd(11, " ");
     bs.BS_FileSysType = "FAT32".substring(0, 8).padEnd(8, " ");
     bs.BootCode = new Uint8Array(420);
@@ -234,7 +242,7 @@ export class Fat32Volume {
     const rootEntry = new FatDirEntry(new Uint8Array(FS_DIR_SIZE));
     rootEntry.DIR_Name = volumeName.substring(0, 11).padEnd(11, " ");
     rootEntry.DIR_Attr = FS_ATTR_LABEL | FS_ATTR_ARCHIVE;
-    const now = new Date();
+    const now = this.now();
     rootEntry.DIR_WrtTime = timeToNumber(now);
     rootEntry.DIR_WrtDate = dateToNumber(now);
     const rootBuffer = new Uint8Array(BYTES_PER_SECTOR);

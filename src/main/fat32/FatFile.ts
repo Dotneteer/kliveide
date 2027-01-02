@@ -493,7 +493,7 @@ export class FatFile {
 
     // --- Initialize the SFN entry to an empty directory file
     const dir = (this._sfnEntry = newEntries[newEntries.length - 1] as FatDirEntry);
-    const now = new Date();
+    const now = this.volume.now();
     dir.DIR_NTRes = (FAT_CASE_LC_BASE | FAT_CASE_LC_EXT) & fsName.flags;
     dir.DIR_CrtTimeTenth = timeMsToNumber(now);
     dir.DIR_CrtTime = timeToNumber(now);
@@ -793,8 +793,9 @@ export class FatFile {
     sfn.DIR_FstClusLO = this._firstCluster & 0xffff;
     sfn.DIR_FstClusHI = this._firstCluster >> 16;
     sfn.DIR_FileSize = this._fileSize;
-    sfn.DIR_WrtDate = dateToNumber(new Date());
-    sfn.DIR_WrtTime = timeToNumber(new Date());
+    const now = this.volume.now();
+    sfn.DIR_WrtDate = dateToNumber(now);
+    sfn.DIR_WrtTime = timeToNumber(now);
     this.parent.seekSet(this._directoryIndex * FS_DIR_SIZE);
     this.parent.writeData(sfn.buffer, true);
     

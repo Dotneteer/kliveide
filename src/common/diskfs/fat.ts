@@ -432,7 +432,7 @@ export class FatFileSystem implements DiskFileSystem {
         const shortName = displayShortName(raw, first === DELETED);
         const longName = lfn && lfn.checksum === shortChecksum(raw) && first !== DELETED ? lfn.parts.join("") : undefined;
         entries.push({
-          name: longName ?? shortName,
+          name: longName ?? (first === DELETED ? shortName : lowerCaseParts(shortName, sector[offset + 12])),
           shortName,
           attr,
           cluster: readU16(sector, offset + 26) | (this.layoutInfo.type === 32 ? readU16(sector, offset + 20) << 16 : 0),
@@ -781,6 +781,18 @@ function displayShortName (raw: Uint8Array, deleted: boolean): string {
   const base = chars.slice(0, 8).join("").trimEnd();
   const ext = chars.slice(8).join("").trimEnd();
   return ext ? `${base}.${ext}` : base;
+}
+
+/**
+ * A short name as it was written: byte 12 of an entry says that the base ($08) or the extension ($10)
+ * is in lower case, which spares an all-lower-case 8.3 name its long-name entries
+ */
+function lowerCaseParts (shortName: string, flags: number): string {
+  if (!(flags & 0x18)) return shortName;
+  const dot = shortName.lastIndexOf(".");
+  const base = dot < 0 ? shortName : shortName.slice(0, dot);
+  const ext = dot < 0 ? "" : shortName.slice(dot);
+  return (flags & 0x08 ? base.toLowerCase() : base) + (flags & 0x10 ? ext.toLowerCase() : ext);
 }
 
 function lfnChars (sector: Uint8Array, offset: number): string {

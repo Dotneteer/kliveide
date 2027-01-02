@@ -75,6 +75,25 @@ export type NextSdBaseImage = {
   exclude?: string[];
 };
 
+/**
+ * The release a set comes from, as SpecNext's GitLab serves it at the set's commit: what Klive downloads
+ * to the user's computer and how it checks it (`src/main/next-distro/`). Written by
+ * `npm run next-distro:record`
+ */
+export type NextDistributionInfo = {
+  /** The number of files, and their bytes together */
+  fileCount: number;
+  unpackedSize: number;
+  /** The archive's size when it was recorded; GitLab may compress the same files differently later */
+  approxDownloadSize: number;
+  /** The sha256 over the sorted `<path>\0<sha256 of the file>\n` lines (`contentSha256Of`) */
+  contentSha256: string;
+  /** The date every file gets on the image: the commit's, as in the archive (UTC) */
+  date: string;
+  /** The size of the `.cim` image Klive makes of it */
+  imageSize: number;
+};
+
 export type NextRomSet = {
   id: NextRomSetId;
   /** The NextZXOS version the set carries */
@@ -89,6 +108,7 @@ export type NextRomSet = {
   fpgaRoms: Readonly<Record<string, NextFpgaRomInfo>>;
   /** The SD card image a new working copy is made from */
   sdBaseImage: NextSdBaseImage;
+  distribution: NextDistributionInfo;
   facts: NextRomFacts;
 };
 
@@ -112,6 +132,7 @@ function toRomSet(id: NextRomSetId): NextRomSet {
     files: raw.files,
     fpgaRoms: raw.fpgaRoms ?? {},
     sdBaseImage: raw.sdBaseImage,
+    distribution: raw.distribution,
     facts: {
       keyWaitLoop: [hex(facts.keyWaitLoop[0]), hex(facts.keyWaitLoop[1])],
       mainWaitingLoop: hex(facts.mainWaitingLoop),
