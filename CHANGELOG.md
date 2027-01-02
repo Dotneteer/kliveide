@@ -1,5 +1,73 @@
 # Klive IDE Changelog
 
+## 0.74.0 (2027-01-02)
+
+### Highlights
+
+- **ZX Spectrum Next:** its system software is no longer part of Klive. The first time you select a
+  Next, Klive downloads it from SpecNext's official repository.
+
+### Features
+
+- **The `.nex` file in your project folder:** each successful build of a ZX Spectrum Next program,
+  Run and Debug included, now saves its `.nex` file in the project's `build` folder. Settings ›
+  General turns this off or names another folder, relative to the project folder; the build creates
+  the folder when it does not exist.
+- **`.nxp` palette files:** the ZX Spectrum Next palettes that Gfx2Next and similar tools write
+  beside a `.nxi` picture now open in the palette editor. They open read-only; for a 512-byte file,
+  **Allow editing** turns on the same editing as a `.pal` file has, and saves every change to the
+  file. The 256-byte (RGB332) and 32-byte (16 colors) variants are always read-only.
+- **Extra data in `.nex` files:** `.savenex append "data/day.bin"` puts a file's bytes after the
+  last bank of the `.nex` file, for levels, music or packed pictures. With
+  `.savenex filehandle "open"`, the program reads them from the handle it gets in C; the assembler
+  warns (Z0353) when the handle is closed. The export summary names the size of the data. The NEX
+  viewer shows the offset and size of the extra data in any `.nex` file, and opens it as a memory
+  dump.
+- **The ZX Spectrum Next's system software is now a download from SpecNext:** System/Next with
+  NextZXOS belongs to SpecNext Ltd, so Klive no longer includes its ROMs or an SD card. The first
+  time you select a Next model, a dialog offers to download the release that model needs (54 to 77
+  MB) from SpecNext's official GitLab repository, with the progress and a folder you can change;
+  **Use a Copy...** takes a release you downloaded yourself. You need to be online for this step
+  only, and every Next user has to do it once, also after updating from an earlier version; your SD
+  cards stay as they are. If you decline, Klive keeps the machine you were using, or starts a ZX
+  Spectrum 48K and says so. **Machine › SD Card › System/Next Downloads** lists and deletes the
+  downloaded releases, `klive run` and `klive test` use them too (`--next-distro <folder>` names
+  another folder), and the About dialog names the owners and the license. The annotations of the
+  FPGA's anti-brick boot ROM are gone with that ROM.
+- **The whole app is translated again:** every menu, dialog, panel, command message and compiler
+  message is now available in Spanish, Portuguese (Brazil), Portuguese (Portugal), German and
+  Hungarian. About 3,700 texts added since the languages arrived, such as the DMA, interrupt and
+  palette tools, the File Manager, the Audio Mixer and the newer machines, were still in English.
+  The translations were made by AI and have not been reviewed by native speakers; **Help translate**
+  on **Settings › Language** says how to correct one.
+
+### Fixes
+
+- NEX viewer: a program that starts at `$8000` with the default entry bank, as a plain `.model next`
+  program does, was reported as broken because the file did not contain bank 0. The viewer now
+  reports a missing entry bank only when the program starts in it.
+- Palette editor: a vertical scrollbar was always there, even when the whole palette fitted, and the
+  color scales were centered beside the palette. The scrollbar now appears only when it is needed,
+  and the scales start at the top.
+- Palette editor: Undo and Redo changed the colors on the screen but did not write them to the
+  `.pal` or `.npl` file, so the file kept the undone change until the next edit. They now save the
+  file as every other change does. Redo could also bring back a change that was undone before a
+  newer one was made; a new change now drops the undone ones.
+- Palette editor: the keys `8` and `9` did nothing, although the editor's help lists them. `8` now
+  limits the Blue scale to the four levels an 8-bit color can have, as NextReg `$41` stores them,
+  and `9` returns to all eight.
+- Some `.savenex` settings made `.nex` files that NextZXOS loaded wrongly: the picture was garbled
+  and the program damaged. A "hires-color" loading screen now loads correctly. A palette goes into
+  the file only with a "layer2" or "lores" screen, the only ones the loader reads a palette for, and
+  `.savenex copper` is left out, as the loader does not read Copper code; the assembler now warns
+  about both (Z0355, Z0354).
+- ZX Spectrum Next: in some programs the NMI menu opened only once; after it was closed, the
+  Multiface NMI button (`F9`) did nothing. The Multiface ROM's own code passes addresses that are
+  DivMMC entry points in the 48K ROM, and Klive paged in the DivMMC there, which then refused every
+  later NMI. As on the hardware, code running from the Multiface no longer triggers the DivMMC.
+- The `show-palettes` command, given an unknown device, answered with the literal text `{device}`
+  instead of what was typed.
+
 ## 0.73.0 (2026-12-30)
 
 ### Highlights
