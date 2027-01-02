@@ -26,6 +26,10 @@ which the scripts and workflows cite by number, are at the end of this file.
    published GitHub release (notes = the CHANGELOG section, six kits + `SHA256SUMS.txt`), a
    redeploy of kliveide.net, and a check that the live landing page links every kit.
 
+No file of the ZX Spectrum Next's system software may be in a kit: SpecNext does not allow it. Every kit
+job runs `dev/scripts/check-next-files.cjs` on the packaged app and fails on a ROM or an SD card image;
+the same check on the repository is a unit test (`npm run next-files:check`).
+
 Versions: `feature` -> minor, `fix` -> patch, `breaking` -> minor while 0.x. `package.json` holds
 the last released version between releases (a pre-bumped version above the last tag is kept).
 There are no pre-releases; `release:verify` rejects anything but `x.y.z`.

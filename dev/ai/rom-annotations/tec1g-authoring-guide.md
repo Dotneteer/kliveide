@@ -85,4 +85,5 @@ of the image, not from its source.
 Level 1 proper: the remaining jump targets (343 in DIAGs, 839 in MON3) and the data still decoded as code (57 targets
 inside an instruction in MON3, mostly menu and form definitions and string tables between routines; one in DIAGs).
 The GLCD and disk entries' descriptions. Whether MON3's menu count byte counts the version line. MON3's sidecar ships
-once `buildRomIndex` and `rom-annotations.cjs` can take a page CRC from the sidecar for a ROM that is not shipped.
+once `rom-annotations.cjs` can take the page CRC of a ROM that is not shipped from its sidecar (`buildRomIndex`
+takes CRCs; the ZX Spectrum Next's come from its manifest).

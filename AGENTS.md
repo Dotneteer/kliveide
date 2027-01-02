@@ -318,9 +318,9 @@ merely uncoloured, which no route diff can see.
   `setupZxSpectrumNext`, and opens the download dialog (`dialogs/nextDistro/`). Declining keeps the running
   machine; at startup a stand-in runs and the settings keep the Next. A model's SD card is a writable copy
   of the distribution's image (`workingCards.ts`).
-- The committed ROM files, the SD cards on kliveide.net with their `next-sd:*` scripts and the installer's
-  card (`npm run next-sd:fetch`) are still there until the plan's Phase 4 removes them; the app no longer
-  uses them.
+- **No file of the distribution and no SD card image may be committed or packaged**: `npm run next-files:check`
+  (a unit test, and a step of every release job) fails on one, by name or by bytes. Klive's own `.rom.dis`
+  sidecars stay. A new ROM set is recorded with `npm run next-distro:record -- <setId> --ref <ref>`.
 - A version-sensitive hardware test runs every profile (`createSession({ profile })`,
   `forEachProfile`); one that runs only one profile is a review smell.
 

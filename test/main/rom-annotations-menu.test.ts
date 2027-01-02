@@ -96,9 +96,7 @@ describe("createRomAnnotationsMenu", () => {
       "enAltZX.rom",
       "---",
       "enNxtmmc.rom",
-      "enNextMf.rom",
-      "---",
-      "bootrom_ab.bin"
+      "enNextMf.rom"
     ]);
     // --- A Next item is labelled by the file name, and its id carries the set's path
     expect(next[0].id).toBe("rom_ann_zxnext_zxnext/nextzxos-2.08/enNextZX.rom");

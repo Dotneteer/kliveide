@@ -40,6 +40,7 @@ const INDEX = join(ROMS, "rom-annotations.index.json");
 registerTsRuntime();
 const tools = require(join(root, "src/common/roms/romAnnotationTools.ts"));
 const identity = require(join(root, "src/common/roms/romIdentity.ts"));
+const romSets = require(join(root, "src/common/zxnext/romSets.ts"));
 const sidecarPaths = require(join(root, "src/common/roms/romSidecarPaths.ts"));
 
 const args = process.argv.slice(2);
@@ -72,7 +73,7 @@ async function main() {
 function sidecarFiles() {
   return readdirSync(ROMS, { recursive: true })
     .map((name) => String(name).split(sep).join("/"))
-    .filter((name) => /\.(rom|bin)\.dis$/.test(name))
+    .filter((name) => /\.rom\.dis$/.test(name))
     .sort();
 }
 
@@ -105,6 +106,14 @@ function romBytes(romFile) {
   return existsSync(romFile) ? new Uint8Array(readFileSync(romFile)) : readRom(romFile);
 }
 
+/** The page CRCs of a shipped sidecar's ROM; a Next's come from its manifest, so a check needs no download */
+function pageCrcs(romFile) {
+  const nextRom = romSets.nextRomOfPath(`roms/${romFile}`);
+  return nextRom
+    ? romSets.NEXT_ROM_SETS[nextRom.setId].files[nextRom.file].pages
+    : romSets.nextRomPageCrcs(romBytes(romFile));
+}
+
 /** Format every sidecar and regenerate the index; with `check`, only report. */
 function format(check) {
   const changed = [];
@@ -118,7 +127,7 @@ function format(check) {
       if (!check) writeFileSync(path, text);
     }
   }
-  const index = tools.formatRomIndex(tools.buildRomIndex(sidecarFiles(), romBytes, describedPages));
+  const index = tools.formatRomIndex(tools.buildRomIndex(sidecarFiles(), pageCrcs, describedPages));
   if (!existsSync(INDEX) || readFileSync(INDEX, "utf8") !== index) {
     changed.push("rom-annotations.index.json");
     if (!check) writeFileSync(INDEX, index);

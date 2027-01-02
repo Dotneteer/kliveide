@@ -39,7 +39,11 @@ export function nextDistroHost(isPackaged: boolean, env: NodeJS.ProcessEnv = pro
 
 /** The archive of a set's release */
 export function nextDistroUrl(setId: NextRomSetId, host = NEXT_DISTRO_HOST): string {
-  const { project, commit } = NEXT_ROM_SETS[setId].source;
+  return sourceArchiveUrl(NEXT_ROM_SETS[setId].source, host);
+}
+
+/** The archive of a commit of SpecNext's distribution */
+export function sourceArchiveUrl({ project, commit }: { project: string; commit: string }, host = NEXT_DISTRO_HOST): string {
   return `${host}${project}/-/archive/${commit}/${project.split("/").pop()}-${commit}.tar.gz`;
 }
 

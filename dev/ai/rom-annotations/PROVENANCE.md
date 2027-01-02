@@ -3021,3 +3021,11 @@ method — which harness runs, which coverage scenarios, which manual pages, whi
   descriptive words chosen after reading each routine (`SHOW_DIGITS`, `MAIN_LOOP`, `POLL_KEY` are generic and worth a
   reviewer's check).
 - **Level:** 0 recorded and measured for both (level-1 scope of plan D12 done); DIAGs shipped, MON3 staged.
+
+### 2027-01-02 — The Next's anti-brick boot ROM annotations removed; the Next's ROMs leave the repository
+
+- **What:** `zxnext/nextzxos-2.08/bootrom_ab.bin.dis` and `zxnext/nextzxos-2.10/bootrom_ab.bin.dis` were deleted with
+  their ROMs (`dev/plans/NEXT_DISTRIBUTION_PLAN.md`, D11): Klive never ran them. The other 15 Next sidecars stay,
+  unchanged; their ROMs are now read from the distribution on the user's computer, and the index takes their page CRCs
+  from `nextRomSets.json`.
+- **Looked at:** nothing new; no annotation was written.

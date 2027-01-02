@@ -11,7 +11,7 @@
  *
  * `GS_ONLY=emulator,ide,projects,asm,debug,basic,next,nextsd,export` runs some of the sections (for iterating).
  *
- * The app finds only the default Next model's SD card (`NEXT_CARDS`), as an installed Klive does, so
+ * The app finds only the Next distributions of the models the recipe runs (`seedNextImages`), so
  * selecting another Next model opens the download dialog the Next page shows.
  */
 const path = require("path");

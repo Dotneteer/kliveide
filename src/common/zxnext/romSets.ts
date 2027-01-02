@@ -7,11 +7,10 @@ const manifest: typeof manifestModule = (manifestModule as any).default ?? manif
 /*
  * The ZX Spectrum Next's ROM sets (`dev/ai/zxnext-models.md` D9).
  *
- * A ROM set is one NextZXOS release from the official distribution: its ROM files, the SD card base
- * image built from the same release, and the ROM facts Klive's code depends on (D6). The ROMs are read
- * from the release's image, which Klive downloads to the user's computer (`src/main/next-distro/`);
- * `nextRomSets.json` records where they come from and what their bytes must be. A Next model names its set (`nextProfiles.ts`): the set belongs to
- * NextZXOS, the hardware to the core.
+ * A ROM set is one NextZXOS release of the official distribution: where it comes from, what its files must
+ * be, and the ROM facts Klive's code depends on (D6). Klive has none of its files: it downloads the
+ * release to the user's computer and reads the ROMs from there (`src/main/next-distro/`). A Next model
+ * names its set (`nextProfiles.ts`): the set belongs to NextZXOS, the hardware to the core.
  *
  * Neutral: read by the emulator, the main process, the IDE and the tests.
  */
@@ -40,40 +39,6 @@ export type NextRomFacts = {
   ldBytes: { loadBytes: number; loadBytesInvalidHeader: number; loadBytesResume: number; saveBytes: number };
 };
 
-/** A ROM image extracted from an FPGA core's VHDL (a `romgen` table) */
-export type NextFpgaRomInfo = {
-  /** The core version it comes from (`3.02.01`) */
-  core: string;
-  /** Its VHDL file, relative to `dev/vendor/next-fpga/<core>/` */
-  source: string;
-  size: number;
-  sha256: string;
-  /** The CRC-32 of each 16K page, as `NextRomFileInfo.pages` (the ROM annotations find a page by it) */
-  pages: string[];
-};
-
-/**
- * A ROM set's SD card base image. The app's manifest is the trust anchor: a
- * card, bundled or downloaded, is accepted only when its bytes have these sizes and hashes.
- */
-export type NextSdBaseImage = {
-  /** The raw card's sha256: what identifies the card */
-  sha256: string;
-  /** The raw card's size in bytes */
-  size: number;
-  /**
-   * The gzipped card's size and sha256 (`<setId>.cim.gz`), the form it is bundled and downloaded in.
-   * A published `.gz` is never re-packed (D-6): gzip output can change with the zlib version.
-   */
-  gzSize: number;
-  gzSha256: string;
-  /**
-   * Distribution paths left off this set's card (`build-next-sd-image.cjs`). Chosen while the cards were
-   * committed, to stay under GitHub's 100 MB file limit; changing it changes the card's bytes
-   */
-  exclude?: string[];
-};
-
 /**
  * The release a set comes from, as SpecNext's GitLab serves it at the set's commit: what Klive downloads
  * to the user's computer and how it checks it (`src/main/next-distro/`). Written by
@@ -99,14 +64,6 @@ export type NextRomSet = {
   nextZxOs: string;
   source: { project: string; ref: string; commit: string; dir: string };
   files: Readonly<Record<string, NextRomFileInfo>>;
-  /**
-   * ROM images that live inside the FPGA core rather than in the distribution (the anti-brick core's
-   * boot ROM), extracted from the core version's VHDL (`dev/vendor/next-fpga/<core>/<source>`); shipped
-   * beside the set's files so they can be annotated
-   */
-  fpgaRoms: Readonly<Record<string, NextFpgaRomInfo>>;
-  /** The SD card image a new working copy is made from */
-  sdBaseImage: NextSdBaseImage;
   distribution: NextDistributionInfo;
   facts: NextRomFacts;
 };
@@ -129,8 +86,6 @@ function toRomSet(id: NextRomSetId): NextRomSet {
     nextZxOs: raw.nextZxOs,
     source: raw.source,
     files: raw.files,
-    fpgaRoms: raw.fpgaRoms ?? {},
-    sdBaseImage: raw.sdBaseImage,
     distribution: raw.distribution,
     facts: {
       keyWaitLoop: [hex(facts.keyWaitLoop[0]), hex(facts.keyWaitLoop[1])],
@@ -145,7 +100,7 @@ function toRomSet(id: NextRomSetId): NextRomSet {
   };
 }
 
-/** Every ROM set Klive ships, by id */
+/** Every ROM set Klive knows, by id */
 export const NEXT_ROM_SETS: Readonly<Record<NextRomSetId, NextRomSet>> = Object.fromEntries(
   (Object.keys(manifest).filter((key) => key !== "default") as NextRomSetId[]).map((id) => [id, toRomSet(id)])
 ) as Record<NextRomSetId, NextRomSet>;
@@ -184,7 +139,6 @@ export function nextRomPath(setId: NextRomSetId, file: string): string {
 /**
  * The distribution ROM a path relative to the public folder names, or undefined. Such a ROM is no file:
  * every file provider answers it from the set's base image (`src/main/next-distro/distributionRoms.ts`).
- * The FPGA cores' boot ROMs (`fpgaRoms`) are not in the distribution, and not named here
  */
 export function nextRomOfPath(path: string): { setId: NextRomSetId; file: string } | undefined {
   const match = /^roms\/zxnext\/([^/]+)\/([^/]+)$/.exec(path.replace(/\\/g, "/"));

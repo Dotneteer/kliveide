@@ -29,31 +29,11 @@ describe("the Next ROM sets", () => {
         // --- The sidecar beside it is a file
         expect(nextRomOfPath(`${nextRomPath(set.id, file)}.dis`)).toBeUndefined();
       }
-      for (const file of Object.keys(set.fpgaRoms)) expect(nextRomOfPath(nextRomPath(set.id, file))).toBeUndefined();
     }
     for (const path of ["roms/sp48.rom", "roms/zxnext/constructor/enNextZX.rom", "../roms/zxnext/nextzxos-2.08/enNextZX.rom", ""]) {
       expect(nextRomOfPath(path)).toBeUndefined();
     }
   });
-
-  describe.each(sets.flatMap((set) => Object.entries(set.fpgaRoms).map(([file, info]) => ({ set, file, info }))))(
-    "$set.id/$file (from core $info.core)",
-    ({ set, file, info }) => {
-      it("is committed with the manifest's size and sha256", () => {
-        const path = join(ROMS, nextRomAnnotationFile(set.id, file));
-        expect(existsSync(path)).toBe(true);
-        const bytes = readFileSync(path);
-        expect(bytes.length).toBe(info.size);
-        expect(createHash("sha256").update(bytes).digest("hex")).toBe(info.sha256);
-      });
-
-      it("has the manifest's page CRC, known as the Next's boot ROM", () => {
-        const bytes = new Uint8Array(readFileSync(join(ROMS, nextRomAnnotationFile(set.id, file))));
-        expect([romCrc32(bytes)]).toEqual(info.pages);
-        expect(KNOWN_ROM_PAGES[info.pages[0]]).toEqual({ file: nextRomAnnotationFile(set.id, file), kind: "next-boot" });
-      });
-    }
-  );
 
   describe.each(sets.flatMap((set) => Object.entries(set.files).map(([file, info]) => ({ set, file, info }))))(
     "$set.id/$file",
@@ -88,18 +68,6 @@ describe("the Next ROM sets", () => {
       });
     }
   );
-
-  describe.each(sets)("$id's SD card base image", (set) => {
-    it("has its raw and gzipped sizes and hashes", () => {
-      const card = set.sdBaseImage;
-      expect(card.sha256).toMatch(/^[0-9a-f]{64}$/);
-      expect(card.gzSha256).toMatch(/^[0-9a-f]{64}$/);
-      expect(card.size).toBeGreaterThan(0);
-      expect(card.size % 512).toBe(0);
-      expect(card.gzSize).toBeGreaterThan(0);
-      expect(card.gzSize).toBeLessThan(card.size);
-    });
-  });
 
   it("names its own files for the pages only it has", () => {
     for (const set of sets) {

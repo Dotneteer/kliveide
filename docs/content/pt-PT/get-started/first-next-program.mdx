@@ -107,20 +107,20 @@ Mude `ld a,120` para outro valor e execute o programa novamente para deslocar a 
 
 ## O cartão SD do Next
 
-Um Next não arranca sem o seu cartão SD: o NextZXOS e os programas que executa estão nele. No Klive, o cartão é um ficheiro de imagem na pasta `Klive` da sua pasta pessoal, e o Klive trata dele:
-
-- O **ZX Spectrum Next (KS3, core 3.03.03)**, o modelo que os novos projetos usam, vem com o seu cartão. Na primeira execução, o Klive faz uma cópia dele, `ks3-30303.cim`, que o Next lê e escreve. Não há nada a fazer.
-- **Os outros modelos do Next** precisam, cada um, da sua própria versão do NextZXOS. Os menus de máquina marcam-nos com "requer transferência" e o tamanho. Da primeira vez que seleciona um deles, o Klive propõe transferir o seu cartão de kliveide.net:
+Um Next não arranca sem o seu software de sistema, o **System/Next**: as ROMs e o NextZXOS num cartão SD. Pertence à SpecNext Ltd e não faz parte do Klive. Por isso, da primeira vez que seleciona um ZX Spectrum Next, ou cria um projeto para ele, o Klive propõe transferi-lo do repositório oficial da SpecNext:
 
 <Shot
   src="get-started/next-sd-download.webp"
-  alt="A caixa de diálogo Cartão SD do ZX Spectrum Next a propor a transferência do cartão do modelo KS2 core 3.02.04"
+  alt="A caixa de diálogo ZX Spectrum Next System Software com o botão Download"
   figure="9.2"
-  caption="Um modelo cujo cartão ainda não está no computador"
+  caption="Um Next cujo software de sistema ainda não está no computador"
   width={560}
 />
 
-Clique em **Transferir**. Quando a transferência termina, o modelo arranca. Se o Klive não conseguir aceder à internet, clique em **Copiar URL**, transfira o ficheiro num browser e escolha **Importar ficheiro...**. Se fechar a caixa de diálogo, a máquina que estava a usar mantém-se.
+Clique em **Download**. Quando a transferência termina, o Next arranca, e deixa de precisar da internet para ele. Se o Klive não conseguir aceder à internet, transfira a versão noutro computador e escolha **Use a Copy...**. Se cancelar, a máquina que estava a usar mantém-se.
+
+- **O cartão** é um ficheiro de imagem na pasta `Klive` da sua pasta pessoal. O Klive cria um para cada modelo do Next; o do **ZX Spectrum Next (KS3, core 3.03.03)**, o modelo que os novos projetos usam, é `ks3-30303.cim`. O NextZXOS e os programas que executa estão nele, e o Next escreve nele.
+- **Os outros modelos do Next** precisam de outras versões do NextZXOS. Os menus de máquina marcam um modelo com "requer transferência" e o tamanho até ter a versão dele.
 
 Antes de um Next arrancar, o Klive também verifica o seu cartão. Quando o NextZXOS não consegue arrancar a partir dele (um cartão danificado, por exemplo), o Klive indica o problema e propõe repor o cartão. O cartão antigo é guardado com outro nome, por isso nada se perde.
 

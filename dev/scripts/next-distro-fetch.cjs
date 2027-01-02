@@ -8,10 +8,16 @@
  *     `.local/next-distro/<setId>.cim` (git-ignored) and checks it. An image that is already there and
  *     good is kept.
  *
+ *   npm run next-distro:record -- <setId> --ref <branch|tag|commit> [--replace]
+ *     Adds a ROM set to `src/common/zxnext/nextRomSets.json`, once, when a Next model needs a new NextZXOS:
+ *     resolves the ref to a commit, downloads that release, and records its ROMs (size, sha256, the
+ *     CRC-32 of each 16K page) and its `distribution`. Then fill in `nextZxOs` and the `facts` by hand
+ *     (proved by `test/zxnext-hw/rom/rom-facts.test.ts`), and run `next-distro:fetch`. A set that is there
+ *     is refused without `--replace`, which is for one that has not shipped.
+ *
  *   npm run next-distro:record [-- <setId> ...]
- *     Downloads the release and writes what it is into the set's `distribution` entry of
- *     `src/common/zxnext/nextRomSets.json`: run once when a ROM set is added. The set's ROMs in the
- *     archive must have the manifest's hashes. Review the change, then run `next-distro:fetch`.
+ *     Renews the `distribution` entry of sets that are there. The ROMs in the archive must have the
+ *     manifest's hashes.
  *
  * `KLIVE_NEXT_DISTRO_LOCAL` names another folder, `KLIVE_NEXT_DISTRO_BASE_URL` another server (tests).
  * The distribution is SpecNext's, under the Next License: never commit it, publish it or upload it from CI.
@@ -29,12 +35,18 @@ const USER_AGENT = "klive-ide-dev";
 
 registerTsRuntime();
 const main = (file) => require(join(REPO_ROOT, "src/main", file));
-const { obtainDistribution, nextDistroUrl, nextDistroHost } = main("next-distro/obtainDistribution.ts");
+const { obtainDistribution, sourceArchiveUrl, nextDistroHost } = main("next-distro/obtainDistribution.ts");
 const { archiveFiles, runImageJob, cardDate } = main("next-distro/imageJob.ts");
 const { ContentDigest } = main("next-distro/distroContents.ts");
 const { CardImageBuilder } = main("next-distro/cardImage.ts");
 const { plainFetch } = main("next-distro/plainFetch.ts");
 const { downloadToFile } = main("tool-install/download.ts");
+
+const { nextRomPageCrcs } = require(join(REPO_ROOT, "src/common/zxnext/romSets.ts"));
+
+const PROJECT = "thesmog358/tbblue";
+const ROM_DIR = "machines/next";
+const ROM_FILES = ["enNextZX.rom", "enNxtmmc.rom", "enNextMf.rom", "enAltZX.rom", "enNextLG.rom"];
 
 const host = nextDistroHost(false);
 const seconds = (from) => `${((Date.now() - from) / 1000).toFixed(1)} s`;
@@ -56,26 +68,57 @@ async function fetchSet(setId) {
   return `${image}, ${statSync(image).size} bytes (${steps.join(", ")})`;
 }
 
+const sha256Of = (data) => createHash("sha256").update(data).digest("hex");
+
+/** A ref as a commit, through Git's endpoint: GitLab's REST API limits anonymous callers */
+function resolveRef(ref) {
+  if (/^[0-9a-f]{40}$/i.test(ref)) return ref.toLowerCase();
+  const { execFileSync } = require("node:child_process");
+  const lines = execFileSync("git", ["ls-remote", `https://gitlab.com/${PROJECT}.git`, ref], { encoding: "utf8" }).split(/\r?\n/);
+  const line = lines.find((l) => l.endsWith(`refs/heads/${ref}`) || l.endsWith(`refs/tags/${ref}`));
+  if (!line) throw new Error(`'${ref}' is neither a branch nor a tag of ${PROJECT}.`);
+  return line.split(/\s+/)[0];
+}
+
+/** The manifest entry of a new set, before its release is read: its `files` are found in the archive */
+function newSet(ref, previous) {
+  return {
+    nextZxOs: "",
+    ...previous,
+    source: { project: PROJECT, ref, commit: resolveRef(ref), dir: ROM_DIR },
+    fetched: new Date().toISOString().slice(0, 10),
+    files: undefined,
+    facts: previous?.facts ?? {}
+  };
+}
+
 async function recordSet(setId, set) {
   const folder = mkdtempSync(join(tmpdir(), "klive-next-distro-"));
   try {
     const archive = join(folder, "archive");
-    const url = nextDistroUrl(setId, host);
+    const url = sourceArchiveUrl(set.source, host);
     const { bytes } = await downloadToFile(plainFetch, url, archive, { userAgent: USER_AGENT, what: url });
     const date = commitDate(archive);
     const image = join(folder, `${setId}.cim`);
     const builder = new CardImageBuilder(image, set.source.ref.toUpperCase(), cardDate(date));
     const digest = new ContentDigest();
-    const roms = new Map(Object.entries(set.files).map(([name, info]) => [`${set.source.dir}/${name}`, info.sha256]));
+    const missing = new Map(ROM_FILES.map((name) => [`${set.source.dir}/${name}`, name]));
+    const files = {};
     for await (const file of archiveFiles(archive)) {
       digest.add(file.path, file.data);
       builder.addFile(file.path, file.data);
-      if (createHash("sha256").update(file.data).digest("hex") === roms.get(file.path)) roms.delete(file.path);
+      const rom = missing.get(file.path);
+      const sha256 = rom && sha256Of(file.data);
+      if (rom && (!set.files || set.files[rom].sha256 === sha256)) {
+        missing.delete(file.path);
+        files[rom] = { size: file.data.length, sha256, pages: nextRomPageCrcs(file.data) };
+      }
     }
-    if (roms.size) throw new Error(`these ROMs are missing or not the manifest's: ${[...roms.keys()].join(", ")}`);
+    if (missing.size) throw new Error(`these ROMs are missing or not the manifest's: ${[...missing.keys()].join(", ")}`);
     await builder.save();
     const { fileCount, unpackedSize, contentSha256 } = digest.facts();
     const manifest = JSON.parse(readFileSync(MANIFEST, "utf8"));
+    manifest[setId] = { ...set, files: Object.fromEntries(ROM_FILES.map((name) => [name, files[name]])) };
     manifest[setId].distribution = {
       fileCount,
       unpackedSize,
@@ -104,7 +147,19 @@ async function run() {
   const args = process.argv.slice(2);
   const record = args.includes("--record");
   const manifest = JSON.parse(readFileSync(MANIFEST, "utf8"));
+  const refAt = args.indexOf("--ref");
+  const ref = refAt < 0 ? undefined : args.splice(refAt, 2)[1];
   const wanted = args.filter((arg) => !arg.startsWith("-"));
+  if (refAt >= 0) {
+    const [setId] = wanted;
+    if (!record || !ref || wanted.length !== 1 || !/^[a-z0-9][a-z0-9.-]*$/.test(setId)) {
+      throw new Error("Usage: npm run next-distro:record -- <setId> --ref <branch|tag|commit> [--replace]");
+    }
+    if (manifest[setId] && !args.includes("--replace")) {
+      throw new Error(`'${setId}' is in the manifest already; --replace is for a set that has not shipped`);
+    }
+    manifest[setId] = newSet(ref, manifest[setId]);
+  }
   for (const setId of wanted) if (!manifest[setId]) throw new Error(`'${setId}' is not a ROM set in ${MANIFEST}`);
   let failed = false;
   for (const setId of wanted.length ? wanted : Object.keys(manifest)) {

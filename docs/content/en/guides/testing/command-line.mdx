@@ -77,6 +77,7 @@ klive test [<project-dir>] [<options>]
 | `--bail` | Stops at the first failed test; the rest are reported as skipped |
 | `--machine <id>[:<model>]` | Runs on another machine: `sp48`, `sp128`, `spp3e`, `zxnext` |
 | `--rom <name>=<file>` | Uses a ROM file in place of the one Klive ships; `<name>` is the ROM it replaces (`sp48`, `sp128-0`, `sp128-1`, ...). May repeat. |
+| `--next-distro <folder>` | The folder with the ZX Spectrum Next's system software (see below) |
 | `--sjasmplus <path>` | The sjasmplus executable (see below) |
 | `--use-ide-settings` | Also reads your IDE user settings (sjasmplus, language extensions). Off by default, so a CI job behaves the same everywhere |
 
@@ -120,6 +121,17 @@ Build failed: 1 error(s).
 A sjasmplus project needs the assembler. `klive` looks for it in this order: `--sjasmplus <path>`, the
 `SJASMPLUS` environment variable, the path the project stores (when that file exists), and
 `sjasmplus` on the PATH. The Klive assembler needs nothing.
+
+### The ZX Spectrum Next
+
+The Next's ROMs are in System/Next, which is SpecNext's and
+[not part of Klive](/en/guides/next/sd-card#the-system-software-is-a-download). The command line downloads
+nothing: it uses the releases the IDE downloaded on this computer. On a computer without the IDE's
+download, copy the image of the release the model needs (`nextzxos-26.11.cim` for the core 3.03.03 models)
+to a folder and name the folder with `--next-distro`. Without the image a Next run ends with exit code 3.
+`klive run` has the same option.
+
+SpecNext's license covers the image, not Klive's: do not publish it, in a repository or as a CI artifact.
 
 ## JUnit XML
 

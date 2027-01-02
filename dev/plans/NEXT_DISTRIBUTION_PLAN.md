@@ -1,6 +1,6 @@
 # ZX Spectrum Next: download System/Next instead of shipping it
 
-Status: **Phases 0 to 3 are done** (2027-01-02); the files themselves are still in the repository and the installer. Branch: `next-distribution-download`. Target: **0.74.0**.
+Status: **Phases 0 to 4 are done** (2027-01-02); what is left is the release and the clean-up (Phase 5), and the optional Phase 6. Branch: `next-distribution-download`. Target: **0.74.0**.
 §8 lists the open questions; none blocks Phases 0 and 1.
 
 ## 1. Why
@@ -252,7 +252,7 @@ What Phase 4 must know:
 - Nothing in the app uses the installer's card, the ROM files or `next-sd:*` any more.
 - The new texts are English only until `npm run i18n:todo`; the screenshot `get-started/next-sd-download.webp` shows the old dialog (its recipe already takes the new one).
 
-### Phase 4 - Remove the files and add the notices
+### Phase 4 - Remove the files and add the notices: done (2027-01-02)
 1. Delete the 15 distribution ROMs and the two `bootrom_ab.bin` files. Keep the distribution ROMs' sidecars.
 2. Remove the `next-sd` entry of `extraResources`, `stage-next-sd.cjs`, and the `next-sd:*` and `next-roms:*` scripts that are no longer needed.
 3. **A guard:** a test fails if a tracked file has the name or hash of a distribution ROM, or if a card image is tracked; a release step
@@ -264,6 +264,14 @@ What Phase 4 must know:
 7. One changeset of type `breaking` or `feature` for the whole plan (Q4).
 
 *Done when* `npm run build:check`, `test:fast`, `test:slow`, `doc:build` and `doc:check` pass, and a packaged build on a clean user account boots each Next model after its download.
+
+**Result.** The 15 ROMs, the two boot ROMs (Q2), the installer's card and the `next-sd:*`/`next-roms:*` scripts are gone. All checks of *Done when* pass. A packaged macOS app, built
+without the distribution and run on an empty home folder, downloaded each release from GitLab and booted all four Next models.
+- **The guard** is `npm run next-files:check` (`dev/scripts/check-next-files.cjs`): a unit test on the tracked files, and a step of each release job on the packaged app, `.asar` included.
+- **The build does not need the distribution**: the ROM annotation index takes the Next's page CRCs from the manifest.
+- **A new ROM set** is recorded with `npm run next-distro:record -- <setId> --ref <ref>`, which replaces `next-roms:fetch`.
+- **Still open:** Windows is unchecked; the dialog's texts are English only until the next `npm run i18n:todo`; and four files in `dev/` are byte-identical to files of the
+  distribution, though not ROMs or cards and never shipped (Q5).
 
 #### The README
 A user should learn about the download before installing Klive, not from the dialog. Three changes:
@@ -349,7 +357,9 @@ before it can send a clean PR. So this phase reduces the exposure but cannot rem
 
 - **Q1 (author):** What happens to the "Source code" archives of the 36 old releases? Keep them and tell Phoebus, delete the tags too, or do Phase 6.
   *Recommended:* tell him plainly when sending the link, and do Phase 6 if he objects.
-- **Q2 (author):** Remove `bootrom_ab.bin` (D11), or keep it with a GPLv3 notice? *Recommended:* remove it in 0.74.0.
+- **Q2 (author, decided: removed):** Remove `bootrom_ab.bin` (D11), or keep it with a GPLv3 notice? *Recommended:* remove it in 0.74.0.
 - **Q3 (Phoebus):** Is downloading from GitLab at a fixed commit the address he prefers, and will those commits stay?
   *Recommended:* ask now; the plan does not wait for the answer, as he named GitLab himself.
-- **Q4 (author):** Changeset type. Every Next user must download once, and old versions lose two cards. *Recommended:* `feature`, with a highlight that says so.
+- **Q5 (author):** What about the four files in `dev/` that are also in the distribution: `dev/experiments/testprojects/disann/ScrollNutter.nex` and `nxmodplayer.nex`,
+  `dev/research/NextZXOS_and_esxDOS_APIs.pdf` and `dev/research/nexload.asm`? *Recommended:* remove them before the release. No test reads them; `ScrollNutter.nex` is photographed by the `landing` screenshot recipe, which can take it from the distribution's image.
+- **Q4 (author, decided: `feature`):** Changeset type. Every Next user must download once, and old versions lose two cards. *Recommended:* `feature`, with a highlight that says so.

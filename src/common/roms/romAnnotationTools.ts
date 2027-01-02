@@ -1,4 +1,3 @@
-import { romCrc32 } from "./romIdentity";
 
 /*
  * The authoring tools of the shipped ROM sidecars (`dev/patterns/annotations.md`
@@ -175,23 +174,21 @@ export function formatRomSidecar(sidecar: RawRomSidecar): string {
  * and its file's other pages, the same bytes as `enNextZX.rom`'s, belong to that file's sidecar.
  *
  * @param sidecars The shipped sidecar file names (`sp48.rom.dis`)
- * @param romBytes The bytes of the ROM file a sidecar sits beside (its name without `.dis`)
+ * @param pageCrcs The CRC-32 of each 16K page of the ROM file a sidecar describes (its name without
+ * `.dis`): a ROM that is not in the repository (the ZX Spectrum Next's) is known by its manifest's
  * @param describedPages The pages a sidecar has banks for; every page of the file when absent
  */
 export function buildRomIndex(
   sidecars: readonly string[],
-  romBytes: (romFile: string) => Uint8Array,
+  pageCrcs: (romFile: string) => readonly string[],
   describedPages?: (sidecar: string) => readonly number[] | undefined
 ): Record<string, { sidecar: string; page: number }> {
   const index: Record<string, { sidecar: string; page: number }> = {};
   for (const sidecar of [...sidecars].sort()) {
-    const bytes = romBytes(sidecar.replace(/\.dis$/i, ""));
     const described = describedPages?.(sidecar);
-    for (let page = 0; page * 0x4000 < bytes.length; page++) {
-      if (described && !described.includes(page)) continue;
-      const crc = romCrc32(bytes.subarray(page * 0x4000, Math.min(bytes.length, (page + 1) * 0x4000)));
-      index[crc] ??= { sidecar, page };
-    }
+    pageCrcs(sidecar.replace(/\.dis$/i, "")).forEach((crc, page) => {
+      if (!described || described.includes(page)) index[crc] ??= { sidecar, page };
+    });
   }
   const sorted: Record<string, { sidecar: string; page: number }> = {};
   for (const crc of Object.keys(index).sort()) sorted[crc] = index[crc];

@@ -25,7 +25,8 @@ BASIC, press one button, and watch your code run — or step through it — insi
 
 ## ✨ At a Glance
 
-- **Machines** — ZX Spectrum 48K/128K/+2A/+3/+2E/+3E, ZX Spectrum Next, Timex TC2048/TC2068/TS2068,
+- **Machines** — ZX Spectrum 48K/128K/+2A/+3/+2E/+3E, ZX Spectrum Next
+  ([system software downloaded on first use](#zx-spectrum-next-one-extra-download)), Timex TC2048/TC2068/TS2068,
   Pentagon, Scorpion ZS-256, Cambridge Z88, Sinclair ZX80/ZX81, HT-1080Z, Videoton TVC 64K/64K+,
   Enterprise 64/128, SAM Coupé 256K/512K (experimental), Commodore 64, VIC-20, the Southern Cross, TEC-1
   and TEC-1G trainer boards, the Z80-MBC2 with its CP/M disks, and the
@@ -44,6 +45,23 @@ Download the installer for macOS, Windows, or Linux from
 [GitHub Releases](https://github.com/Dotneteer/kliveide/releases), then follow
 [Get Started](https://kliveide.net/en/get-started/) on the documentation site.
 
+### ZX Spectrum Next: one extra download
+
+The ZX Spectrum Next needs its system software, **System/Next** with NextZXOS, which is **not part of
+Klive IDE**. The first time you select a ZX Spectrum Next, Klive offers to download it (54 to 77 MB,
+depending on the model) from SpecNext's official
+[GitLab repository](https://gitlab.com/thesmog358/tbblue) to your computer. You can choose the folder;
+Klive keeps the files there as an SD card image (`.cim`). You need to be online for this step only; you
+can also use a copy of the same release that you downloaded yourself. All other machines work without
+this download.
+
+System/Next is a free download from [SpecNext Ltd](https://www.specnext.com) under the
+[Next License](https://gitlab.com/thesmog358/tbblue/-/blob/master/LICENSE.md). Klive's MIT license does
+not cover it. NextZXOS is © Garry Lancaster.
+[More about the Next's SD card](https://kliveide.net/en/guides/next/sd-card/)
+
+### Building from source
+
 To build Klive from source, see
 [Get the Source Code](https://kliveide.net/en/under-the-hood/contribute/get-source/). In short:
 
@@ -57,6 +75,9 @@ npm run dev
 
 `build:all-wasm` compiles the emulator cores (C → WebAssembly). It needs `clang` with the `wasm32`
 target and `wasm-ld`; see [Install the WASM toolchain](https://kliveide.net/en/under-the-hood/contribute/wasm-toolchain/).
+
+The ZX Spectrum Next tests need System/Next on your computer: `npm run next-distro:fetch` downloads it.
+Building and running Klive do not need it.
 
 ## 🤝 Community & Contributing
 

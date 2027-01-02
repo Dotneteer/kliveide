@@ -107,20 +107,20 @@ Kattintsunk a **Futtatás** gombra, vagy nyomjuk meg az <kbd>F5</kbd> billentyű
 
 ## A Next SD-kártyája
 
-A Next nem indul el az SD-kártyája nélkül: ezen van a NextZXOS és az általunk futtatott programok. A Klive-ban a kártya egy képfájl a saját mappánkban lévő `Klive` mappában, és a Klive gondoskodik róla:
-
-- A **ZX Spectrum Next (KS3, core 3.03.03)**, az új projektek által használt modell, a kártyájával együtt érkezik. Az első futtatáskor a Klive másolatot készít róla (`ks3-30303.cim`), ezt olvassa és írja a Next. Nincs vele teendőnk.
-- **A többi Next modellnek** mind a saját NextZXOS-kiadására van szüksége. A gépmenük ezeket a „letöltés szükséges” megjegyzéssel és a mérettel jelölik. Amikor valamelyiket először kiválasztjuk, a Klive felajánlja, hogy letölti a kártyáját a kliveide.net oldalról:
+A Next nem indul el a rendszerszoftvere, a **System/Next** nélkül: ez a ROM-okat és az SD-kártyán lévő NextZXOS-t jelenti. A SpecNext Ltd tulajdona, és nem része a Klive-nak, ezért amikor először választunk ki egy ZX Spectrum Nextet, vagy hozunk létre hozzá projektet, a Klive felajánlja, hogy letölti a SpecNext hivatalos tárolójából:
 
 <Shot
   src="get-started/next-sd-download.webp"
-  alt="A ZX Spectrum Next SD-kártya párbeszédablak, amely a KS2, core 3.02.04 modell kártyájának letöltését ajánlja fel"
+  alt="A ZX Spectrum Next System Software párbeszédablak a Download gombbal"
   figure="9.2"
-  caption="Egy modell, amelynek a kártyája még nincs a számítógépünkön"
+  caption="Egy Next, amelynek a rendszerszoftvere még nincs a számítógépünkön"
   width={560}
 />
 
-Kattintsunk a **Letöltés** gombra. Amikor a letöltés befejeződik, a modell elindul. Ha a Klive nem éri el az internetet, kattintsunk a **Link másolása** gombra, töltsük le a fájlt egy böngészőben, és válasszuk a **Letöltött fájl importálása...** gombot. Ha bezárjuk a párbeszédablakot, a korábban használt gép marad.
+Kattintsunk a **Download** gombra. Amikor a letöltés befejeződik, a Next elindul, és ehhez többé nincs szükség internetre. Ha a Klive nem éri el az internetet, töltsük le a kiadást egy másik számítógépen, és válasszuk a **Use a Copy...** gombot. Ha megszakítjuk a letöltést, a korábban használt gép marad.
+
+- **A kártya** egy képfájl a saját mappánkban lévő `Klive` mappában. A Klive minden Next modellhez készít egyet; a **ZX Spectrum Next (KS3, core 3.03.03)**, az új projektek által használt modell kártyája a `ks3-30303.cim`. Ezen van a NextZXOS és az általunk futtatott programok, és a Next ír is rá.
+- **A többi Next modellnek** másik NextZXOS-kiadásra van szüksége. A gépmenük a „letöltés szükséges” megjegyzéssel és a mérettel jelölik a modellt, amíg a kiadása nincs meg.
 
 Indítás előtt a Klive a Next kártyáját is ellenőrzi. Ha a NextZXOS nem tudna elindulni róla (például mert a kártya sérült), a Klive megmondja, mi a hiba, és felajánlja a kártya visszaállítását. A régi kártya más néven megmarad, így semmi sem vész el.
 

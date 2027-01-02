@@ -1,3 +1,4 @@
+import { nextRomPageCrcs } from "@common/zxnext/romSets";
 import { describe, it, expect } from "vitest";
 import { readdirSync, readFileSync } from "node:fs";
 import { join, sep } from "node:path";
@@ -117,7 +118,7 @@ describe("the shipped ROM sidecars", () => {
     const described = (sidecar: string) =>
       Object.keys(JSON.parse(readFileSync(join(ROMS, sidecar), "utf8")).banks ?? {}).map(Number);
     expect(index).toBe(
-      formatRomIndex(buildRomIndex(sidecars, (rom) => readPublicFile(`roms/${rom}`), described))
+      formatRomIndex(buildRomIndex(sidecars, (rom) => nextRomPageCrcs(readPublicFile(`roms/${rom}`)), described))
     );
   });
 });
