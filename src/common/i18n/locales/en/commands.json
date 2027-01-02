@@ -2020,9 +2020,12 @@
   "@commands.palettes.nextOnly": {
     "context": "Error of the 'show-palettes' IDE command when the current machine is not a ZX Spectrum Next."
   },
-  "commands.palettes.badDevice": "Unknown palette device '{device}'; use ula, l2, spr or tm",
+  "commands.palettes.badDevice": "Unknown palette device ''{device}''; use ula, l2, spr or tm",
   "@commands.palettes.badDevice": {
-    "context": "Error of the 'show-palettes' IDE command for an unknown device argument. {device} is what the user typed; ula, l2, spr and tm are argument values: keep them."
+    "context": "Error of the 'show-palettes' IDE command for an unknown device argument. {device} is what the user typed; ula, l2, spr and tm are argument values: keep them.",
+    "placeholders": {
+      "device": "The device argument the user typed"
+    }
   },
   "commands.viceLabels.description": "Imports labels from VICE label files into the C64 or VIC-20 project; with no file, lists them",
   "@commands.viceLabels.description": {

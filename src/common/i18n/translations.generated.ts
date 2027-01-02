@@ -132,9 +132,9 @@ export const TRANSLATED_CATALOGS: Readonly<Record<string, Catalog>> = {
 
 /** How much of English each language translates, and how much of that is outdated */
 export const TRANSLATION_STATUS: Readonly<Record<string, { translated: number; total: number; outdated: number }>> = {
-  "de": { translated: 5767, total: 9432, outdated: 25 },
-  "es": { translated: 5767, total: 9432, outdated: 25 },
-  "hu": { translated: 5767, total: 9432, outdated: 25 },
-  "pt-BR": { translated: 5767, total: 9432, outdated: 25 },
-  "pt-PT": { translated: 5767, total: 9432, outdated: 25 }
+  "de": { translated: 9432, total: 9432, outdated: 0 },
+  "es": { translated: 9432, total: 9432, outdated: 0 },
+  "hu": { translated: 9432, total: 9432, outdated: 0 },
+  "pt-BR": { translated: 9432, total: 9432, outdated: 0 },
+  "pt-PT": { translated: 9432, total: 9432, outdated: 0 }
 };

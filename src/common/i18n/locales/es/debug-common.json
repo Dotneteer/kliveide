@@ -147,5 +147,8 @@
   "debug.wpmem.divisionByZero": "división por cero",
   "debug.wpmem.memoryRead": "una lectura de memoria no es una constante",
   "debug.wpmem.machineValue": "un valor de la máquina no es una constante",
-  "debug.wpmem.notConstant": "no es una constante"
+  "debug.wpmem.notConstant": "no es una constante",
+  "debug.bpGroup.interrupt": "Parada por interrupción",
+  "debug.bpGroup.dma": "Eventos de DMA",
+  "debug.bpGroup.palette": "Paleta"
 }
