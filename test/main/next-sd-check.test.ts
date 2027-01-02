@@ -7,6 +7,7 @@ import { MemoryBlockDevice } from "@common/diskfs/blockDevice";
 import { FatFileSystem, createFatImage } from "@common/diskfs/fat";
 import type { NextRomSetId } from "@common/zxnext/romSets";
 import { checkNextSdCard } from "@main/next-sd/checkNextSdCard";
+import { readNextRom } from "../harness/zxnext/core/roms";
 
 /*
  * The SD card integrity check on small cards made with Klive's
@@ -14,8 +15,7 @@ import { checkNextSdCard } from "@main/next-sd/checkNextSdCard";
  * the real base cards.
  */
 
-const ROMS = path.join(__dirname, "../../src/public/roms/zxnext");
-const altRom = (setId: NextRomSetId) => new Uint8Array(fs.readFileSync(path.join(ROMS, setId, "enAltZX.rom")));
+const altRom = (setId: NextRomSetId) => readNextRom("enAltZX.rom", setId);
 
 let dir: string;
 beforeAll(() => {

@@ -13,6 +13,7 @@ import {
   romCatalogFiles
 } from "@common/roms/romAnnotationCatalog";
 import { NEXT_ROM_SETS } from "@common/zxnext/romSets";
+import { readPublicFile } from "../harness/zxnext/core/roms";
 
 /*
  * The Debug › ROM Annotations menu's table, kept in step
@@ -26,7 +27,7 @@ const index: Record<string, { sidecar: string; page: number }> = JSON.parse(
 const entries = ROM_ANNOTATION_CATALOG.flatMap((machine) => machine.groups.flat());
 
 function crcOf(file: string, page = 0): string | undefined {
-  const bytes = new Uint8Array(readFileSync(join(ROMS, file)));
+  const bytes = readPublicFile(`roms/${file}`);
   const start = page * 0x4000;
   return start < bytes.length ? romCrc32(bytes.subarray(start, Math.min(bytes.length, start + 0x4000))) : undefined;
 }
@@ -45,7 +46,7 @@ describe("ROM_ANNOTATION_CATALOG", () => {
   it("lists only pages of shipped files that Klive knows or ships annotations for", () => {
     for (const entry of entries) {
       const name = `${entry.file}${entry.page === undefined ? "" : `:${entry.page}`}`;
-      expect(existsSync(join(ROMS, entry.file)), name).toBe(true);
+      expect(() => readPublicFile(`roms/${entry.file}`), name).not.toThrow();
       const crc = crcOf(entry.file, entry.page);
       expect(crc, name).toBeDefined();
       expect(!!KNOWN_ROM_PAGES[crc!] || !!index[crc!], name).toBe(true);
@@ -54,7 +55,7 @@ describe("ROM_ANNOTATION_CATALOG", () => {
 
   it("gives a multi-page file its page, and a single-page file none", () => {
     for (const entry of entries) {
-      const size = readFileSync(join(ROMS, entry.file)).length;
+      const size = readPublicFile(`roms/${entry.file}`).length;
       expect(entry.page === undefined, entry.file).toBe(size <= 0x4000);
     }
   });

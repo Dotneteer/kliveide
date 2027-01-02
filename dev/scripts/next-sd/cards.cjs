@@ -166,36 +166,7 @@ async function downloadGz(setId, target, card) {
   return url;
 }
 
-/**
- * The Next model a new project starts on (`NEW_PROJECT_NEXT_PROFILE_ID`) and its working copy's file
- * name and ROM set, read from `nextProfiles.ts` (`test/scripts/next-sd-tools.test.ts` pins them)
- */
-function defaultNextModel() {
-  const source = readFileSync(join(REPO_ROOT, "src/emu/machines/zxNext/nextProfiles.ts"), "utf8");
-  const id = /NEW_PROJECT_NEXT_PROFILE_ID\s*:\s*NextProfileId\s*=\s*"([^"]+)"/.exec(source)?.[1];
-  const block = id && new RegExp(`"${id}":\\s*\\{([^}]*)\\}`).exec(source)?.[1];
-  const field = (name) => block && new RegExp(`${name}:\\s*"([^"]+)"`).exec(block)?.[1];
-  const workingCopy = field("sdWorkingCopy");
-  const romSet = field("romSet");
-  if (!id || !workingCopy || !romSet) throw new Error("Cannot read the default Next model from nextProfiles.ts");
-  return { id, workingCopy, romSet };
-}
-
-/**
- * The card a developer tool gives a run of the IDE on the default Next model: `override` (a card the
- * developer names), else the fetched base card, else undefined (`npm run next-sd:fetch` makes it)
- */
-function defaultNextCard(override) {
-  if (override) return existsSync(override) ? override : undefined;
-  const { romSet } = defaultNextModel();
-  const card = cardOf(romSet);
-  const file = localBase(romSet);
-  return existsSync(file) && statSync(file).size === card.size ? file : undefined;
-}
-
 module.exports = {
-  defaultNextCard,
-  defaultNextModel,
   DEFAULT_BASE_URL,
   LOCAL,
   MANIFEST,

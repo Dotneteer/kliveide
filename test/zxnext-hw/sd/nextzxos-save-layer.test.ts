@@ -24,7 +24,8 @@ import { bootNextZxos, type NextKey, type NextTestSession } from "../../harness/
  *
  * Driving NextBASIC: its editor clears the screen when the next line is typed after a report, so each
  * layer is drawn and saved on one line; it drops keys typed while it is busy, so keys are held for 6
- * frames with 12 between them.
+ * frames with 12 between them, and the next line waits until the card is quiet: the first SAVE looks for
+ * free space past every file on the card.
  */
 
 const RTC = { year: 26, month: 9, date: 19, day: 7, hours: 10, minutes: 0, seconds: 0 };
@@ -43,6 +44,16 @@ async function enter(s: NextTestSession, text: string, frames: number): Promise<
   }
   await tap(s, "ENTER");
   await s.runFramesAsync(frames);
+}
+
+/** Runs until the card was not used for 200 frames */
+async function cardQuiet(s: NextTestSession): Promise<void> {
+  const used = () => (s.sdCalls.readSdCardSector ?? 0) + (s.sdCalls.writeSdCardSector ?? 0);
+  for (let before = -1, step = 0; before !== used(); step++) {
+    if (step === 25) throw new Error("NextZXOS is still using the card after 5000 frames");
+    before = used();
+    await s.runFramesAsync(200);
+  }
 }
 
 const LAYERS: { file: string; layer: string; draw: string; type: number; size: number; kind: ScreenFileKind | "l2" }[] = [
@@ -71,7 +82,8 @@ describe("SPI-014: NextZXOS SAVE ... LAYER writes screen files the viewers read"
       await s.runFramesAsync(100);
       for (const l of LAYERS) {
         await enter(s, l.layer, 80);
-        await enter(s, `${l.draw}: SAVE "${l.file}" LAYER`, 500);
+        await enter(s, `${l.draw}: SAVE "${l.file}" LAYER`, 100);
+        await cardQuiet(s);
       }
 
       const cim = new CimFile(cardPath);

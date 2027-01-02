@@ -18,6 +18,8 @@ import {
 import { machineMenuRegistry } from "./machine-menus/machine-menu-registry";
 import { logEmuEvent } from "./registeredMachines";
 import { nextModelsNeedingDownload } from "./next-sd/nextModelGate";
+import { readPublicNextRom } from "./next-distro/distributionRoms";
+import { distributionImage } from "./next-distro/nextDistributions";
 import {
   defaultResponse,
   errorResponse,
@@ -302,6 +304,8 @@ class MainMessageProcessor {
     }
     // --- Input validated
     const fullPath = resolveMessagePath(path, resolveIn);
+    const nextRom = readNextRomAt(fullPath);
+    if (nextRom) return nextRom;
     if (!fs.existsSync(fullPath)) {
       throw new Error("File does not exist");
     }
@@ -2086,6 +2090,11 @@ async function displayOpenFileDialog(
   }
 
   return selectedFile;
+}
+
+/** A ZX Spectrum Next ROM, by its place in the public folder: it is in the distribution's image, not there */
+function readNextRomAt(fullPath: string): Uint8Array | undefined {
+  return readPublicNextRom(path.relative(process.env.PUBLIC, fullPath), distributionImage);
 }
 
 function resolveMessagePath(inputPath: string, resolveIn?: string): string {

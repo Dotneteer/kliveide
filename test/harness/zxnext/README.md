@@ -193,7 +193,7 @@ When a test needs something the session cannot do, add it to `script/session.ts`
 5. **Export** new types from `index.ts` and **add a row** to the Session API table above.
 
 **Booting NextZXOS** is `bootNextZxos(rtc, card?)` (`script/nextzxos.ts`): it clones the 2.08 base
-card (`nextSdBaseImage`, or the CIM `KLIVE_SD_CARD` names), boots the implicit model from it and
+image (`nextSdBaseImage`, or the CIM `KLIVE_SD_CARD` names), boots the implicit model from it and
 returns at the main menu (`nextZxosMenuShown`). A base card is fresh, so NextZXOS shows its "Welcome to
 NextZXOS" pages first; the boot presses SPACE on them. Do not boot the developer's own
 `~/Klive/ks2.cim`: whether it shows the welcome pages depends on what was done with it, and CI has none.

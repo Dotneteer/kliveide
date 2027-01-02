@@ -118,7 +118,7 @@ decisions (D-A to D-G) and what to do once the VHDL appears.
     kliveide.net, where `npm run next-sd:fetch` gets it.
   - **D9.5** Layout: one folder per set, `src/public/roms/zxnext/<setId>/` (ROMs and their `.rom.dis`
     sidecars). Every reader finds a file through one helper, `nextRomPath(setId, file)`
-    (`src/common/zxnext/romSets.ts`); tests use `nextRomFile()` (`test/harness/zxnext/core/roms.ts`).
+    (`src/common/zxnext/romSets.ts`); tests use `readNextRom()` (`test/harness/zxnext/core/roms.ts`).
 
 ## Where each piece lives
 
@@ -138,7 +138,7 @@ decisions (D-A to D-G) and what to do once the VHDL appears.
 | SD card menus | `src/main/machine-menus/zx-next-menus.ts` |
 | ROM loading, CRC check, facts written to the core | `src/emu/machines/zxNext/ZxNextWasmV2Machine.ts` |
 | NEX minimum-core check | `NexFileViewerPanel.tsx`, against the active model |
-| Test ROMs | `test/harness/zxnext/core/roms.ts` (`nextRomFile()`, `readNextRom()`) |
+| Test ROMs | `test/harness/zxnext/core/roms.ts` (`readNextRom()`, `readPublicFile()`: read from the distribution image) |
 | User docs | `docs/content/en/guides/next/next-models.mdx` |
 
 ## Rules
@@ -152,7 +152,7 @@ decisions (D-A to D-G) and what to do once the VHDL appears.
   traces and goldens are the proof that a guard leaked nowhere.
 - Keep the fast test tier to one representative case per artifact (e.g. `debug-loop-equivalence`,
   journal-replay determinism); exhaustive per-profile sweeps go to `e2e-slow` (`build/e2e-tests.ts`).
-- Tests find ROMs through `nextRomFile()` / `readNextRom()`, never by a path literal.
+- Tests find ROMs through `readNextRom()`, never by a path literal.
 - Model display names are not translated (`dev/ai/i18n-guide.md`, D9 there).
 
 ## As-built details worth knowing

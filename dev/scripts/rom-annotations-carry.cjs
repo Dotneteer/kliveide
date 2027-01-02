@@ -42,6 +42,7 @@
  */
 
 const { existsSync, mkdirSync, readFileSync, writeFileSync } = require("node:fs");
+const { readRom } = require("./next-distro/images.cjs");
 const { registerTsRuntime } = require("./lib/ts-runtime.cjs");
 const { basename, dirname, join, relative, resolve, sep } = require("node:path");
 
@@ -106,8 +107,9 @@ async function main() {
   const out = outArg ? resolve(outArg) : `${toRom.path}.dis`;
   const outRel = out.startsWith(ROMS + sep) ? relative(ROMS, out).split(sep).join("/") : undefined;
   const old = JSON.parse(readFileSync(from.path, "utf8"));
-  const oldRom = new Uint8Array(readFileSync(from.path.replace(/\.dis$/i, "")));
-  const newRom = new Uint8Array(readFileSync(toRom.path));
+  const romOf = ({ path, rel }) => (rel ? readRom(rel.replace(/\.dis$/i, "")) : new Uint8Array(readFileSync(path.replace(/\.dis$/i, ""))));
+  const oldRom = romOf(from);
+  const newRom = romOf(toRom);
   const pageOf = (bytes, page) => bytes.subarray(page * PAGE, Math.min(bytes.length, (page + 1) * PAGE));
   const pages = Object.keys(old.banks ?? {}).filter((p) => onlyPage === undefined || p === String(Number(onlyPage)));
   if (!pages.length) throw new Error(`${fromArg} has no bank for page ${onlyPage}`);
@@ -220,7 +222,7 @@ async function main() {
   if (!parsed.annotations) throw new Error(`The carried sidecar does not parse: ${JSON.stringify(parsed.diagnostics)}`);
   const { annotations } = await withInheritedEntries(parsed.annotations, (p) => pageOf(newRom, p), async (name, p) => ({
     annotations: parseAnnotations(readFileSync(join(ROMS, sidecarPaths.canonicalShippedSidecar(name)), "utf8")).annotations,
-    bytes: pageOf(new Uint8Array(readFileSync(join(ROMS, sidecarPaths.canonicalShippedSidecar(name).replace(/\.dis$/, "")))), p)
+    bytes: pageOf(readRom(sidecarPaths.canonicalShippedSidecar(name).replace(/\.dis$/, "")), p)
   }));
   for (const page of Object.keys(sidecar.banks)) {
     const bytes = pageOf(newRom, Number(page));

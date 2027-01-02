@@ -18,7 +18,7 @@
  *            `counter`; Step Over and Step Out move as in the core tests) and Export (the native file
  *            is the one zcc wrote, byte for byte). `templates:<case>` runs one case (`templates:zxnext`).
  *            The TS2068 case runs when KLIVE_TS2068_ROM names its ROM, like the core tests; the Next
- *            case copies the default Next model's base card (`npm run next-sd:fetch`, or Z88DK_IDE_CARD)
+ *            case copies the default Next model's base card (`npm run next-distro:fetch`, or Z88DK_IDE_CARD)
  *            into its own home as that model's working copy.
  *
  *   npx electron-vite build --config build/electron.vite.config.ts
@@ -33,7 +33,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { launchKlive } = require("./doc-shots/harness.cjs");
 const { REPO_ROOT } = require("./repo-root.cjs");
-const { defaultNextCard, defaultNextModel } = require("./next-sd/cards.cjs");
+const { copyNextCard, defaultNextCard, defaultNextModel } = require("./next-distro/images.cjs");
 
 const ROOT = process.env.Z88DK_ROOT || path.join(os.homedir(), "z88dk");
 const OUT = path.join(REPO_ROOT, ".local", "z88dk-ide-check");
@@ -50,7 +50,7 @@ async function session(name, { configured = true, globalSettings = {}, card = fa
   fs.mkdirSync(projects, { recursive: true });
   fs.mkdirSync(path.join(userHome, "Klive"), { recursive: true });
   // --- A fresh home has no NextZXOS card: the Next would stop on "Error reading file ... enAltZX.rom"
-  if (card) fs.copyFileSync(NEXT_CARD, path.join(userHome, "Klive", defaultNextModel().workingCopy));
+  if (card) copyNextCard(NEXT_CARD, path.join(userHome, "Klive", defaultNextModel().workingCopy));
   const k = await launchKlive({
     home: path.join(out, "klive"),
     userHome,
@@ -163,7 +163,7 @@ async function templateCase(c) {
     return;
   }
   if (c.next && !NEXT_CARD) {
-    console.log(`SKIP ${c.id}: no NextZXOS SD card (npm run next-sd:fetch, or Z88DK_IDE_CARD)`);
+    console.log(`SKIP ${c.id}: no NextZXOS SD card (npm run next-distro:fetch, or Z88DK_IDE_CARD)`);
     return;
   }
   // --- "Sync the Source with the Current Breakpoint" (a global IDE option, off by default) makes the

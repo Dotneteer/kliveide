@@ -6,8 +6,10 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import type { CliIo } from "../../src/cli/io";
 import { runCli } from "../../src/cli/run-cli";
+import { NEXT_ROM_SETS } from "@common/zxnext/romSets";
 import { ZX81_CHARSET } from "@common/zx8081/charset";
 import { compileNexFile } from "../harness/zxnext/core/compile-nex";
+import { nextSdBaseImage } from "../harness/zxnext/core/sdCards";
 import { buildSp48Wasm } from "../../dev/scripts/build-sp48-wasm.cjs";
 import { buildSp128Wasm } from "../../dev/scripts/build-sp128-wasm.cjs";
 import { buildZx8081Wasm } from "../../dev/scripts/build-zx8081-wasm.cjs";
@@ -31,6 +33,8 @@ import { buildZxNextWasmArtifact } from "../wasm/zxNext/wasm-next-test-helpers";
 
 const FIXTURES = path.join(__dirname, "fixtures");
 const REPO = path.join(__dirname, "../..");
+/** The ZX Spectrum Next distributions of `npm run next-distro:fetch`: the command line downloads none */
+const NEXT_DISTRO = ["--next-distro", path.dirname(nextSdBaseImage("nextzxos-2.08"))];
 let out: string;
 
 type Run = { code: number; out: string[]; err: string[] };
@@ -413,7 +417,7 @@ describe("klive run: inputs", () => {
   }, 120_000);
 
   it("runs a Next project and the same program as a .nex file", async () => {
-    const project = await kliveJson(["run", "runnext", "--until-halt", "--dump-regs", file("next.json")]);
+    const project = await kliveJson(["run", "runnext", ...NEXT_DISTRO, "--until-halt", "--dump-regs", file("next.json")]);
     expect(project.code).toBe(0);
     expect(project.result.machine).toBe("zxnext");
     expect(project.result.registers.af >> 8).toBe(4);
@@ -424,11 +428,25 @@ describe("klive run: inputs", () => {
     fs.copyFileSync(path.join(FIXTURES, "runnext/code/main.kz80.asm"), path.join(source, "main.kz80.asm"));
     const nex = await compileNexFile(path.join(source, "main.kz80.asm"));
     fs.writeFileSync(file("runnext.nex"), nex.bytes);
-    const direct = await kliveJson(["run", file("runnext.nex"), "--until-halt"]);
+    const direct = await kliveJson(["run", file("runnext.nex"), ...NEXT_DISTRO, "--until-halt"]);
     expect(direct.code).toBe(0);
     expect(direct.result.registers.af >> 8).toBe(4);
     expect(direct.err.some((l) => /started without NextZXOS/.test(l))).toBe(true);
   }, 120_000);
+
+  it("says how to get the ZX Spectrum Next's system software when it is not there, or is damaged", async () => {
+    const folder = file("no-distro");
+    fs.mkdirSync(folder);
+    const missing = await klive(["run", "runnext", "--next-distro", folder, "--until-halt"]);
+    expect(missing.code).toBe(3);
+    expect(missing.err.join("\n")).toMatch(/is not on this computer: .*\.cim does not exist\.\nSelect this .*--next-distro <folder>/);
+    for (const id of Object.keys(NEXT_ROM_SETS)) fs.writeFileSync(path.join(folder, `${id}.cim`), "cut short");
+    const damaged = await klive(["run", "runnext", "--next-distro", folder, "--until-halt"]);
+    expect(damaged.code).toBe(3);
+    expect(damaged.err.join("\n")).toMatch(/is not a complete \.cim image/);
+    const nowhere = await klive(["run", "runnext", "--next-distro", file("nowhere"), "--until-halt"]);
+    expect(nowhere.code).toBe(3);
+  }, 60_000);
 });
 
 describe.skipIf(process.platform === "win32")("klive run and build: an LZ80N project", () => {
@@ -458,12 +476,12 @@ require("fs").copyFileSync(${JSON.stringify(path.join(out, "hello-recorded.nex")
 
   it("starts the .nex file the compiler wrote, and --out copies it", async () => {
     const { project, compiler, nex } = setup();
-    const run = await kliveJson(["run", project, "--lz80n", compiler, "--frames", "60", "--screenshot", file("lz80n.png")]);
+    const run = await kliveJson(["run", project, "--lz80n", compiler, ...NEXT_DISTRO, "--frames", "60", "--screenshot", file("lz80n.png")]);
     expect(run.err.filter((l) => !l.startsWith("Note:"))).toEqual([]);
     expect(run.code).toBe(0);
     expect(run.err.some((l) => /started without NextZXOS \(the IDE's run/.test(l))).toBe(true);
 
-    const direct = await kliveJson(["run", file("hello-recorded.nex"), "--frames", "60", "--screenshot", file("nex.png")]);
+    const direct = await kliveJson(["run", file("hello-recorded.nex"), ...NEXT_DISTRO, "--frames", "60", "--screenshot", file("nex.png")]);
     expect(direct.code).toBe(0);
     expect(bytesOf("lz80n.png")).toEqual(bytesOf("nex.png"));
 

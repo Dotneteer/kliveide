@@ -2767,6 +2767,7 @@ export class ZxNextWasmV2Machine
     const set = NEXT_ROM_SETS[this.profile.romSet];
     const load = async (file: string) => {
       const bytes = await this.loadRomFromFile(nextRomPath(set.id, file));
+      if (!bytes) throw new Error(`The ZX Spectrum Next ROM '${nextRomPath(set.id, file)}' could not be read.`);
       const pages = nextRomPageCrcs(bytes);
       const expected = set.files[file]?.pages ?? [];
       if (pages.join() !== expected.join()) {

@@ -1,4 +1,4 @@
-import { constants, copyFileSync, mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -7,14 +7,14 @@ import { CimHandler } from "@main/fat32/CimHandlers";
 import { Fat32Volume } from "@main/fat32/Fat32Volume";
 import { FileManager } from "@main/fat32/FileManager";
 
-import { nextSdBaseImage } from "../core/sdCards";
+import { copySdCard, nextSdBaseImage } from "../core/sdCards";
 import { createSession, type NextTestSession, type RtcTime } from "./session";
 
 /*
  * Booting NextZXOS from an SD card in node, up to its main menu.
  *
- * The card is the default model's ROM set's base card (`nextSdBaseImage("nextzxos-2.08")`, fetched
- * by `npm run next-sd:fetch`), or the CIM that `KLIVE_SD_CARD` names. It is booted from a clone
+ * The card is the implicit model's base image (`nextSdBaseImage("nextzxos-2.08")`, fetched
+ * by `npm run next-distro:fetch`), or the CIM that `KLIVE_SD_CARD` names. It is booted from a clone
  * (`cp -c`), never the card itself: NextZXOS writes to the card.
  *
  * A fresh card shows NextZXOS's "Welcome to NextZXOS" pages before the menu, until someone presses
@@ -59,7 +59,7 @@ async function copyToCard(cardPath: string, files: Record<string, string>): Prom
  * Boots NextZXOS on the implicit Next model from a clone of an SD card and runs until its main menu is
  * up, passing the welcome pages of a fresh card.
  * @param rtc The time the DS1307 starts at (the menu shows the date only when it finds the RTC)
- * @param card A CIM file to clone; by default `KLIVE_SD_CARD`, else the 2.08 base card
+ * @param card A CIM file to clone; by default `KLIVE_SD_CARD`, else the 2.08 base image
  * @param files Files to put on the clone before the boot: path on the card -> file on this computer
  */
 export async function bootNextZxos(
@@ -70,7 +70,7 @@ export async function bootNextZxos(
   const source = card ?? process.env.KLIVE_SD_CARD ?? nextSdBaseImage("nextzxos-2.08");
   const dir = mkdtempSync(join(tmpdir(), "klive-nextzxos-"));
   const path = join(dir, "card.cim");
-  copyFileSync(source, path, constants.COPYFILE_FICLONE);
+  copySdCard(source, path);
   await copyToCard(path, files);
   const handler = new CimHandler(path);
   const close = () => {

@@ -27,6 +27,7 @@
  */
 
 const { existsSync, readFileSync, readdirSync, writeFileSync } = require("node:fs");
+const { readRom } = require("./next-distro/images.cjs");
 const { registerTsRuntime } = require("./lib/ts-runtime.cjs");
 const { join, relative, resolve, sep } = require("node:path");
 const { spawnSync } = require("node:child_process");
@@ -101,7 +102,7 @@ function describedPages(name) {
 }
 
 function romBytes(romFile) {
-  return new Uint8Array(readFileSync(existsSync(romFile) ? romFile : join(ROMS, romFile)));
+  return existsSync(romFile) ? new Uint8Array(readFileSync(romFile)) : readRom(romFile);
 }
 
 /** Format every sidecar and regenerate the index; with `check`, only report. */

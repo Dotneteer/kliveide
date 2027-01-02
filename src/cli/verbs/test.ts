@@ -13,7 +13,7 @@ import { compileProject } from "../compile";
 import { coverageText, type CoverageFormat } from "../coverage";
 import { CliError, EXIT_BUILD_ERRORS, EXIT_FAILED, EXIT_INTERNAL, EXIT_OK, EXIT_USAGE, usageError } from "../exit-codes";
 import { gccDiagnostic } from "../format";
-import { createCliMachine, romOverrides } from "../headless";
+import { createCliMachine, nextDistroFolder, romOverrides } from "../headless";
 import type { CliIo } from "../io";
 import { loadProject, type CliProject } from "../project";
 import { defaultReporter, type ConsoleReporter, type ReporterName, type RunTotals } from "../reporters/reporter";
@@ -42,6 +42,8 @@ Options:
   --bail                    Stop at the first failure
   --machine <id>[:<model>]  Run on this machine (sp48, sp128, spp3e, zxnext)
   --rom <name>=<file>       Use a ROM file in place of the one Klive ships (sp48, sp128-0, ...)
+  --next-distro <folder>    The folder with the ZX Spectrum Next distribution's .cim images (default:
+                            where the IDE downloaded them)
   --sjasmplus <path>        The sjasmplus executable (else SJASMPLUS, the project, the PATH)
   --use-ide-settings        Read the IDE's user settings too (sjasmplus, language extensions)
 
@@ -50,7 +52,7 @@ Exit codes: 0 passed, 1 failed, 2 build errors, 3 usage or configuration, 4 inte
 
 const SPEC = {
   flags: ["list", "bail", "no-timestamp", "use-ide-settings", "help"],
-  values: ["junit", "coverage", "coverage-format", "reporter", "timeout", "machine", "sjasmplus"],
+  values: ["junit", "coverage", "coverage-format", "reporter", "timeout", "machine", "sjasmplus", "next-distro"],
   repeatable: ["filter", "rom"]
 };
 
@@ -98,6 +100,7 @@ export async function runTestVerb(argv: string[], io: CliIo): Promise<number> {
   const unsupported = unsupportedMachineMessage(machine.machineId);
   if (unsupported) throw usageError(unsupported);
   const roms = romOverrides(options.rom as string[] | undefined, project.roms, project.folder, io.cwd);
+  const nextDistro = nextDistroFolder(options["next-distro"] as string | undefined, io.cwd);
 
   // --- 1. Compile
   const build = await compileProject(
@@ -167,6 +170,7 @@ export async function runTestVerb(argv: string[], io: CliIo): Promise<number> {
     modelId: machine.modelId,
     config: machine.config,
     romOverrides: roms,
+    nextDistro,
     baseDir: __dirname,
     env: io.env
   });

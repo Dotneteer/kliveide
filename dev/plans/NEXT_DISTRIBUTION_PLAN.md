@@ -201,7 +201,7 @@ What the later phases must know:
   Klive ships today and with `ncp`), and lower-case 8.3 names were listed in upper case by the Disk Explorer.
 - `dev/scripts/build-next-sd-image.cjs` still makes the published cards; it goes in Phase 4 with them.
 
-### Phase 2 - Reading the ROMs from it
+### Phase 2 - Reading the ROMs from it: done (2027-01-02)
 1. Reading ROMs out of the base image (D5) in the main process and the CLI. The CLI reads the app's recorded location, accepts
    `--next-distro <folder>` (the folder with the `.cim` images), and otherwise stops with a message saying how to get it; it never downloads by itself.
 2. `readNextRom()` and `nextSdBaseImage()` read the images in `.local/next-distro/`, with an error that names the fetch command. `nextRomFile()` returns a
@@ -211,6 +211,21 @@ What the later phases must know:
 4. Re-record what depends on the card's contents (boot traces, goldens), after looking at each difference: the card is now complete.
 
 *Done when* every Next test passes with `src/public/roms/zxnext/**/*.rom` renamed away.
+
+**Result.** With the 15 ROM files renamed away, the unit, fast and slow tiers and the 21 headless screen cases pass, the built app runs and debugs a Next project
+(`boriel-ide-check.cjs next`), and the built command line runs one. No picture golden or boot trace changed.
+- `distributionRoms.ts` (no settings, no Electron) reads and checks the ROMs; `nextRomOfPath()` in `romSets.ts` tells a distribution ROM by its public path. The main process,
+  the unit-test worker (an extra reader: it gets the image paths with its job), the command line, the tests and the tools all use them.
+- A development run without an image of the user's takes `.local/next-distro/` (`KLIVE_NEXT_DISTRO_DEV`; empty for none, which shows the "missing" state).
+- **Two tests changed because the card did.** The published 2.08 card was not the clean release: it carried `.DS_Store` files, a changed `config.ini` and a CP/M drive
+  (`nextzxos/cpm-a.p3d`), which NextZXOS mapped as A:. A new card has no A: until the user installs CP/M. So the boot reads 193 sectors, not 328, and the first `SAVE` takes longer.
+- **Not done: `release-artifacts.yml` still runs `next-sd:fetch`.** `build:app` stages the installer's card from it; both go together in Phase 4.
+
+What Phase 3 must know:
+- Without the distribution, opening a Next project now ends in the message box "The project could not be loaded", naming the ROM that could not be read. D7 and D8 must catch it earlier.
+- The working card is still made from the old cards (`src/main/next-sd/`, `writeCardFrom`), which check the old hashes.
+- The command line finds the images through `~/Klive/klive.settings`; a portable Windows Klive keeps its settings elsewhere, so there it needs `--next-distro`.
+- `npm run test:visual -- --tier browser` times out waiting for the program. It did so before this phase too.
 
 ### Phase 3 - The dialog and the gate
 1. The dialog of §5, with English texts and translator context (`npm run i18n:keys`).

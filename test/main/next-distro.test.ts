@@ -38,6 +38,7 @@ import {
 import {
   defaultDistroFolder,
   distributionImage,
+  distributionImages,
   distributionState,
   offeredDistroFolder,
   readDistributionRom,
@@ -431,6 +432,22 @@ describe("where the distributions are", () => {
     expect(error(() => readDistributionRom(SET, "enNextZX.rom"))).toBe("damaged");
     fs.rmSync(image);
     expect(distributionState(SET)).toBe("missing");
+  });
+
+  it("in a development run, takes the developer's image while the user has none", async () => {
+    const own = distributionImage(SET);
+    vi.stubEnv("KLIVE_NEXT_DISTRO_DEV", folder);
+    try {
+      expect(distributionImages()[SET]).toBe(own);
+      const fetched = await obtain();
+      expect(distributionImage(SET)).toBe(fetched);
+      expect(distributionState(SET)).toBe("ready");
+      fs.mkdirSync(path.dirname(own), { recursive: true });
+      fs.writeFileSync(own, "the user's");
+      expect(distributionImage(SET)).toBe(own);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it("does not take an image whose ROM was changed", async () => {

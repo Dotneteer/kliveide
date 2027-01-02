@@ -167,11 +167,3 @@ describe.skipIf(!hasPublishedGz)("publishing a card onto gh-pages", () => {
     expect(result.stderr).toContain("at most 5");
   });
 });
-
-describe("the default Next model the developer tools read", () => {
-  it("is the one nextProfiles.ts names, with its working copy and ROM set", async () => {
-    const { NEW_PROJECT_NEXT_PROFILE_ID, nextProfileOf } = await import("@emu/machines/zxNext/nextProfiles");
-    const profile = nextProfileOf(NEW_PROJECT_NEXT_PROFILE_ID);
-    expect(cards.defaultNextModel()).toEqual({ id: profile.id, workingCopy: profile.sdWorkingCopy, romSet: profile.romSet });
-  });
-});

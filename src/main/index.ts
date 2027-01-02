@@ -144,6 +144,10 @@ process.env.PUBLIC = app.isPackaged
 process.env.KLIVE_NEXT_SD_DEV_CARDS = app.isPackaged
   ? ""
   : (process.env.KLIVE_NEXT_SD_DEV_CARDS ?? join(process.env.DIST_ELECTRON, ".local/next-sd"));
+// --- The same for the Next distributions `npm run next-distro:fetch` makes, for its ROMs; empty for none
+process.env.KLIVE_NEXT_DISTRO_DEV = app.isPackaged
+  ? ""
+  : (process.env.KLIVE_NEXT_DISTRO_DEV ?? join(process.env.DIST_ELECTRON, ".local/next-distro"));
 
 // --- Disable GPU Acceleration for Windows 7
 if (release().startsWith("6.1")) app.disableHardwareAcceleration();

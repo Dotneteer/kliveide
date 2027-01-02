@@ -18,6 +18,7 @@ import {
 import { knownRomPageKind, romPageIdentity } from "@common/roms/romIdentity";
 import { withInheritedEntries } from "@renderer/appIde/annotations/romInheritance";
 import { canonicalShippedSidecar } from "@common/roms/romSidecarPaths";
+import { readPublicFile } from "../harness/zxnext/core/roms";
 
 /*
  * Every shipped ROM sidecar (`src/public/roms/*.rom.dis`), checked as §7 of
@@ -33,7 +34,7 @@ const sidecars = readdirSync(ROMS, { recursive: true })
   .sort();
 // --- An `inherits` may name a Next sidecar by its bare, pre-set-folder name (`romSidecarPaths.ts`)
 const romOf = (sidecar: string) =>
-  new Uint8Array(readFileSync(join(ROMS, canonicalShippedSidecar(sidecar).replace(/\.dis$/, ""))));
+  readPublicFile(`roms/${canonicalShippedSidecar(sidecar).replace(/\.dis$/, "")}`);
 
 describe("the shipped ROM sidecars", () => {
   it("exist", () => {
@@ -116,7 +117,7 @@ describe("the shipped ROM sidecars", () => {
     const described = (sidecar: string) =>
       Object.keys(JSON.parse(readFileSync(join(ROMS, sidecar), "utf8")).banks ?? {}).map(Number);
     expect(index).toBe(
-      formatRomIndex(buildRomIndex(sidecars, (rom) => new Uint8Array(readFileSync(join(ROMS, rom))), described))
+      formatRomIndex(buildRomIndex(sidecars, (rom) => readPublicFile(`roms/${rom}`), described))
     );
   });
 });

@@ -9,6 +9,7 @@ import { createAnnotatedDisassemblyItems } from "@renderer/appIde/annotations/an
 import { machineCharSetOf } from "@renderer/appIde/annotations/machineCharSet";
 import { customDisassemblyContextFor } from "@renderer/appIde/annotations/romDisassemblyGate";
 import { zx8081BankSpace } from "@common/annotations/bankSpace";
+import { readPublicFile } from "../harness/zxnext/core/roms";
 import { KNOWN_ROM_PAGES, isZx80Rom, isZx81Rom, romCrc32 } from "@common/roms/romIdentity";
 import { machineRegistry } from "@common/machines/machine-registry";
 import { CT_CUSTOM_DISASSEMBLER } from "@common/machines/constants";
@@ -139,7 +140,7 @@ describe("KNOWN_ROM_PAGES", () => {
   it("is in step with the ROM files Klive ships", () => {
     for (const [crc, entry] of Object.entries(KNOWN_ROM_PAGES)) {
       // --- A page of a file of several 16K pages (the Next's enNextZX.rom has four)
-      const file = new Uint8Array(readFileSync(join(ROMS, entry.file)));
+      const file = readPublicFile(`roms/${entry.file}`);
       const page = entry.page ?? 0;
       const bytes = entry.page === undefined ? file : file.subarray(page * 0x4000, (page + 1) * 0x4000);
       expect(romCrc32(bytes), `${entry.file} page ${page}`).toBe(crc);

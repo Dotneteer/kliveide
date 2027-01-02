@@ -8,10 +8,9 @@ const manifest: typeof manifestModule = (manifestModule as any).default ?? manif
  * The ZX Spectrum Next's ROM sets (`dev/ai/zxnext-models.md` D9).
  *
  * A ROM set is one NextZXOS release from the official distribution: its ROM files, the SD card base
- * image built from the same release, and the ROM facts Klive's code depends on (D6). The files are
- * committed in `src/public/roms/zxnext/<setId>/`; `nextRomSets.json` records where they came from
- * (`npm run next-roms:fetch`) and what their bytes must be (`npm run next-roms:check`,
- * `test/zxnext/romSets.test.ts`). A Next model names its set (`nextProfiles.ts`): the set belongs to
+ * image built from the same release, and the ROM facts Klive's code depends on (D6). The ROMs are read
+ * from the release's image, which Klive downloads to the user's computer (`src/main/next-distro/`);
+ * `nextRomSets.json` records where they come from and what their bytes must be. A Next model names its set (`nextProfiles.ts`): the set belongs to
  * NextZXOS, the hardware to the core.
  *
  * Neutral: read by the emulator, the main process, the IDE and the tests.
@@ -20,7 +19,7 @@ const manifest: typeof manifestModule = (manifestModule as any).default ?? manif
 /** A ROM set's id, as the manifest names it */
 export type NextRomSetId = Exclude<keyof typeof manifestModule, "default">;
 
-/** One committed ROM file of a set */
+/** One ROM file of a set */
 export type NextRomFileInfo = {
   size: number;
   sha256: string;
@@ -173,12 +172,26 @@ export function nextRomFolder(setId: NextRomSetId): string {
 }
 
 /**
- * A ROM file of a set, relative to `src/public`: the one place that knows where the Next's ROMs are
+ * The name a ROM of a set is asked for by, relative to `src/public`: no file is there, the file providers
+ * answer it from the set's base image (`nextRomOfPath`)
  * @param setId The ROM set
  * @param file The file name (`enNextZX.rom`)
  */
 export function nextRomPath(setId: NextRomSetId, file: string): string {
   return `${nextRomFolder(setId)}/${file}`;
+}
+
+/**
+ * The distribution ROM a path relative to the public folder names, or undefined. Such a ROM is no file:
+ * every file provider answers it from the set's base image (`src/main/next-distro/distributionRoms.ts`).
+ * The FPGA cores' boot ROMs (`fpgaRoms`) are not in the distribution, and not named here
+ */
+export function nextRomOfPath(path: string): { setId: NextRomSetId; file: string } | undefined {
+  const match = /^roms\/zxnext\/([^/]+)\/([^/]+)$/.exec(path.replace(/\\/g, "/"));
+  if (!match) return undefined;
+  const [, setId, file] = match;
+  if (!Object.hasOwn(NEXT_ROM_SETS, setId)) return undefined;
+  return Object.hasOwn(NEXT_ROM_SETS[setId as NextRomSetId].files, file) ? { setId: setId as NextRomSetId, file } : undefined;
 }
 
 /**

@@ -1,4 +1,4 @@
-import { constants, copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
@@ -9,11 +9,11 @@ import { CimHandler } from "@main/fat32/CimHandlers";
 import { O_RDONLY } from "@main/fat32/Fat32Types";
 import { Fat32Volume } from "@main/fat32/Fat32Volume";
 import { FileManager } from "@main/fat32/FileManager";
-import { REPO_ROOT } from "../core/machines";
+import { copySdCard, nextSdBaseImage } from "../core/sdCards";
 
 /**
  * One emulated SD card for one browser run: a clone of the developer's `~/Klive/ks2.cim`, or of the
- * fetched 2.08 base card.
+ * fetched 2.08 base image.
  *
  * The page's machine reads and writes sectors (NextZXOS does write), and `.nex` files are copied onto
  * it, so it must never be the real image. Each session clones it (copy-on-write where the file system
@@ -30,21 +30,18 @@ export class SdSession {
   private handler?: CimHandler;
 
   /**
-   * The developer's own card when there is one; else the fetched base card of the implicit model's
-   * set (`npm run next-sd:fetch`): Klive no longer makes `ks2.cim`
-   * at every start
+   * The developer's own card when there is one; else the fetched base image of the implicit model's
+   * set (`npm run next-distro:fetch`)
    */
-  static readonly realCardPath = existsSync(join(homedir(), "Klive", "ks2.cim"))
-    ? join(homedir(), "Klive", "ks2.cim")
-    : join(REPO_ROOT, ".local/next-sd", "nextzxos-2.08-base.cim");
+  static get realCardPath(): string {
+    const own = join(homedir(), "Klive", "ks2.cim");
+    return existsSync(own) ? own : nextSdBaseImage("nextzxos-2.08");
+  }
 
   constructor() {
-    if (!existsSync(SdSession.realCardPath)) {
-      throw new Error(`No SD card image at ${SdSession.realCardPath}: run npm run next-sd:fetch`);
-    }
     this.folder = mkdtempSync(join(tmpdir(), "klive-visual-sd-"));
     this.cardPath = join(this.folder, "ks2.cim");
-    copyFileSync(SdSession.realCardPath, this.cardPath, constants.COPYFILE_FICLONE);
+    copySdCard(SdSession.realCardPath, this.cardPath);
   }
 
   private get card(): CimHandler {

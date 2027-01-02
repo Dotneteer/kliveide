@@ -5,7 +5,7 @@ import { cbmRomPath, type CbmRomId } from "@common/commodore/cbmRoms";
 
 /*
  * The Commodore ROM files for a test (`dev/plans/commodore/COMMODORE_PLAN.md` §0.2): the one place the
- * tests find them, as `nextRomFile()` is for the Next.
+ * tests find them, as `readNextRom()` is for the Next.
  */
 
 const REPO_ROOT = join(__dirname, "../../..");

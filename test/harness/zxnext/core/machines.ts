@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { isAbsolute, join, resolve } from "node:path";
+import { isAbsolute, join } from "node:path";
 
 import {
   AUDIO_SAMPLE_RATE,
@@ -12,6 +12,8 @@ import {
 import type { NextRtcClockMode, NextRtcStore } from "@emu/machines/zxNext/nextRtcHost";
 import { ZxNextWasmV2Machine } from "@emu/machines/zxNext/ZxNextWasmV2Machine";
 import type { IFileProvider } from "@renderer/core/IFileProvider";
+import { REPO_ROOT } from "./repoRoot";
+import { readPublicFile } from "./roms";
 import {
   IMPLICIT_NEXT_PROFILE_ID,
   NEXT_PROFILES,
@@ -22,21 +24,8 @@ import {
 /** The ZX Spectrum Next machine the harness drives: the production WASM core. */
 export type NextMachine = ZxNextWasmV2Machine;
 
-/**
- * The repo root. Both entry points (vitest and the Vite-SSR runner) start in it; `__dirname` is not
- * reliable under Vite's SSR transform, which is why the frame-diff runner uses `cwd` as well.
- */
-export const REPO_ROOT = findRepoRoot(process.cwd());
+export { REPO_ROOT };
 
-function findRepoRoot(start: string): string {
-  let dir = start;
-  while (!existsSync(join(dir, "src/emu/machines/zxNext"))) {
-    const parent = resolve(dir, "..");
-    if (parent === dir) throw new Error(`Run the visual tests from inside the kliveide repo (cwd: ${start}).`);
-    dir = parent;
-  }
-  return dir;
-}
 /** A profile's WASM artifact (`dev/ai/zxnext-models.md` D3) */
 export function wasmArtifactOf(profile: NextProfileId = IMPLICIT_NEXT_PROFILE_ID): string {
   return join(REPO_ROOT, "src/emu/machines/zxNext/wasm/dist", NEXT_PROFILES[profile].wasmArtifact);
@@ -49,7 +38,7 @@ class HarnessFileProvider implements IFileProvider {
     return readFileSync(this.resolvePath(path), { encoding: (encoding ?? "utf8") as BufferEncoding });
   }
   async readBinaryFile(path: string): Promise<Uint8Array> {
-    return readFileSync(this.resolvePath(path));
+    return isAbsolute(path) ? readFileSync(path) : readPublicFile(path);
   }
   writeTextFile(): Promise<void> {
     throw new Error("The visual test harness is read-only.");

@@ -45,6 +45,8 @@ Input:
   --keys "<text>"           Type at the keyboard: letters, digits, space, \\n for ENTER, symbols
                             (Symbol Shift), {CS+5}-style chords of named keys
   --rom <name>=<file>       A ROM file in place of the one Klive ships (sp48, sp128-0, ...)
+  --next-distro <folder>    The folder with the ZX Spectrum Next distribution's .cim images (default:
+                            where the IDE downloaded them)
   --sjasmplus <path>        The sjasmplus executable, for a project that uses it
   --z88dk <folder>          The z88dk installation, for a C project
   --lz80n <path>            The LZ80N compiler, for an LZ80N project
@@ -65,7 +67,7 @@ Exit codes: 0 stopped as asked, 2 build errors, 3 usage or input, 4 internal err
 
 const SPEC = {
   flags: ["until-halt", "no-timestamp", "use-ide-settings", "json", "help"],
-  values: ["machine", "frames", "tstates", "timeout", "keys", "wait-frames", "dump-regs", "screenshot", "save-state", "sjasmplus", "z88dk", "lz80n"],
+  values: ["machine", "frames", "tstates", "timeout", "keys", "wait-frames", "dump-regs", "screenshot", "save-state", "sjasmplus", "z88dk", "lz80n", "next-distro"],
   repeatable: ["until-pc", "bp", "dump-mem", "rom"]
 };
 
@@ -143,6 +145,7 @@ export async function runRunVerb(argv: string[], io: CliIo): Promise<number> {
     {
       machine: options.machine as string | undefined,
       roms: options.rom as string[] | undefined,
+      nextDistro: options["next-distro"] as string | undefined,
       sjasmplus: options.sjasmplus as string | undefined,
       z88dk: options.z88dk as string | undefined,
       lz80n: options.lz80n as string | undefined,

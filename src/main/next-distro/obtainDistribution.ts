@@ -9,6 +9,7 @@ import {
   downloadToFile,
   isDownloadCancelled
 } from "@main/tool-install/download";
+import { imageName } from "./distributionRoms";
 import { NextDistroError, cancelledError, toDistroError } from "./distroError";
 import { plainFetch } from "./plainFetch";
 import { fileKind, type ImageJob, type ImageJobOptions } from "./imageJob";
@@ -38,8 +39,6 @@ export function nextDistroUrl(setId: NextRomSetId, host = NEXT_DISTRO_HOST): str
   const { project, commit } = NEXT_ROM_SETS[setId].source;
   return `${host}${project}/-/archive/${commit}/${project.split("/").pop()}-${commit}.tar.gz`;
 }
-
-export const imageName = (setId: NextRomSetId): string => `${setId}.cim`;
 
 export type ObtainOptions = {
   /** The folder the image goes to; made when it is missing */
