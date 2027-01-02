@@ -100,5 +100,11 @@
   "messages.sdCard.check.reset": "Redefinir o cartão padrão",
   "messages.sdCard.check.useDefault": "Usar o cartão padrão",
   "messages.sdCard.check.select": "Selecionar imagem...",
-  "messages.sdCard.check.continue": "Continuar mesmo assim"
+  "messages.sdCard.check.continue": "Continuar mesmo assim",
+  "messages.sdCard.deleteDistribution": "Excluir o System/Next baixado com {release}? Um modelo que precise dele o baixará de novo. Seus cartões SD são mantidos.\n\n{file}",
+  "messages.sdCard.deleteOldCards": "Excluir os cartões SD que um Klive anterior baixou? O Klive não os usa mais. Os cartões que suas máquinas usam são mantidos.\n\n{files}",
+  "messages.sdCard.notMade": "Não foi possível criar o cartão SD do {model}.",
+  "messages.sdCard.notMadeDetail": "Verifique o espaço livre no disco. O Klive não conseguiu gravar este arquivo:\n\n{file}",
+  "messages.standIn.uses": "O Klive usa o {machine} como tipo de máquina.",
+  "messages.standIn.reason": "O {model} não pode ser iniciado sem baixar o software de sistema. Para baixá-lo mais tarde, selecione a máquina de novo."
 }

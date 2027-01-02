@@ -32,6 +32,13 @@ function copyNextCard(source, target) {
   chmodSync(target, 0o644);
 }
 
+/** The bytes of any file of a set's distribution, by its path in it (`demos/scrollnutter/ScrollNutter.nex`) */
+function readDistroFile(setId, file) {
+  registerTsRuntime();
+  const { withImage } = require(join(REPO_ROOT, "src/main/next-distro/cimReader.ts"));
+  return withImage(requiredImage(setId), (volume) => volume.read(file));
+}
+
 /**
  * The bytes of a ROM by its path under `src/public/roms`: a Next ROM out of its set's image
  * (`zxnext/<setId>/<rom>`), any other from the file
@@ -69,4 +76,4 @@ function defaultNextCard(override) {
   return localImage(defaultNextModel().romSet);
 }
 
-module.exports = { LOCAL, copyNextCard, defaultNextCard, defaultNextModel, localImage, readRom, requiredImage };
+module.exports = { LOCAL, copyNextCard, defaultNextCard, defaultNextModel, localImage, readDistroFile, readRom, requiredImage };

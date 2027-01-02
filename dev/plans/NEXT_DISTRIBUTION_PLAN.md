@@ -270,8 +270,8 @@ without the distribution and run on an empty home folder, downloaded each releas
 - **The guard** is `npm run next-files:check` (`dev/scripts/check-next-files.cjs`): a unit test on the tracked files, and a step of each release job on the packaged app, `.asar` included.
 - **The build does not need the distribution**: the ROM annotation index takes the Next's page CRCs from the manifest.
 - **A new ROM set** is recorded with `npm run next-distro:record -- <setId> --ref <ref>`, which replaces `next-roms:fetch`.
-- **Still open:** Windows is unchecked; the dialog's texts are English only until the next `npm run i18n:todo`; and four files in `dev/` are byte-identical to files of the
-  distribution, though not ROMs or cards and never shipped (Q5).
+- **Done after the phase:** the change's own texts are translated into every app language, and the four files of Q5 are gone.
+- **Still open:** Windows is unchecked.
 
 #### The README
 A user should learn about the download before installing Klive, not from the dialog. Three changes:
@@ -360,6 +360,6 @@ before it can send a clean PR. So this phase reduces the exposure but cannot rem
 - **Q2 (author, decided: removed):** Remove `bootrom_ab.bin` (D11), or keep it with a GPLv3 notice? *Recommended:* remove it in 0.74.0.
 - **Q3 (Phoebus):** Is downloading from GitLab at a fixed commit the address he prefers, and will those commits stay?
   *Recommended:* ask now; the plan does not wait for the answer, as he named GitLab himself.
-- **Q5 (author):** What about the four files in `dev/` that are also in the distribution: `dev/experiments/testprojects/disann/ScrollNutter.nex` and `nxmodplayer.nex`,
-  `dev/research/NextZXOS_and_esxDOS_APIs.pdf` and `dev/research/nexload.asm`? *Recommended:* remove them before the release. No test reads them; `ScrollNutter.nex` is photographed by the `landing` screenshot recipe, which can take it from the distribution's image.
+- **Q5 (author, decided: removed):** What about the four files in `dev/` that are also in the distribution (two `.nex` programs, the NextZXOS API PDF and `nexload.asm`)?
+  They went on 2027-01-02; `dev/scripts/next-distro/copy-file.cjs` copies such a file out of a fetched distribution for local work.
 - **Q4 (author, decided: `feature`):** Changeset type. Every Next user must download once, and old versions lose two cards. *Recommended:* `feature`, with a highlight that says so.

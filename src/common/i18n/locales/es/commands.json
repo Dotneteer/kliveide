@@ -294,5 +294,6 @@
   "commands.detection.overlap": "El código alcanzable cae dentro de otra instrucción.",
   "commands.detection.cannotRead": "No se puede leer {path}, por lo que no se ha escrito nada en él.",
   "commands.detection.needsAdvancedDebugging": "La detección lee la cobertura de código, que forma parte de la depuración avanzada. Actívala con 'set -u {setting} 1' y reinicia Klive.",
-  "commands.detection.noCoverageSupport": "Esta máquina no registra la cobertura de código."
+  "commands.detection.noCoverageSupport": "Esta máquina no registra la cobertura de código.",
+  "commands.romAnn.needsSystemNext": "{rom} está en System/Next con NextZXOS {version}, que no está en este equipo."
 }

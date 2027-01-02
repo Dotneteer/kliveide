@@ -184,5 +184,11 @@
   "menu.next.joystickMode.md1": "MD 1 (porta $1F)",
   "menu.next.joystickMode.md2": "MD 2 (porta $37)",
   "menu.next.joystickMode.userDefined": "Definido pelo utilizador (joymap)",
-  "menu.machine.downloadNeeded": "{name} (requer transferência, {size} MB)"
+  "menu.machine.downloadNeeded": "{name} (requer transferência, {size} MB)",
+  "menu.next.distributions": "Transferências do System/Next",
+  "menu.next.noDistributions": "Sem transferências",
+  "menu.next.distribution": "{release} ({size} MB)",
+  "menu.next.showInFolder": "Mostrar na pasta",
+  "menu.next.deleteDistribution": "Eliminar...",
+  "menu.next.deleteOldCards": "Eliminar transferências antigas de cartões SD ({size} MB)..."
 }

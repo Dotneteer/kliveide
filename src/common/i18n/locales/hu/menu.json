@@ -184,5 +184,11 @@
   "menu.next.joystickMode.md1": "MD 1 ($1F port)",
   "menu.next.joystickMode.md2": "MD 2 ($37 port)",
   "menu.next.joystickMode.userDefined": "Egyéni (joymap)",
-  "menu.machine.downloadNeeded": "{name} (letöltés szükséges, {size} MB)"
+  "menu.machine.downloadNeeded": "{name} (letöltés szükséges, {size} MB)",
+  "menu.next.distributions": "System/Next-letöltések",
+  "menu.next.noDistributions": "Nincs letöltés",
+  "menu.next.distribution": "{release} ({size} MB)",
+  "menu.next.showInFolder": "Megjelenítés a mappában",
+  "menu.next.deleteDistribution": "Törlés...",
+  "menu.next.deleteOldCards": "Régi SD-kártya-letöltések törlése ({size} MB)..."
 }

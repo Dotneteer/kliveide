@@ -12,7 +12,7 @@ import { bootNextZxos, type NextTestSession, type NextZxosBoot } from "../../har
 /*
  * SPI-015 - What Klive's NEX writer makes, loaded by the real `.nexload` of NextZXOS.
  *
- * The expectations come from the loader's source (`dev/research/nexload.asm`): it reads the file front to
+ * The expectations come from the loader's source (the distribution's `src/asm/nexload/nexload.asm`): it reads the file front to
  * back, the blocks the header names, and jumps to PC; what the file holds after the last bank it leaves
  * alone. With a file handle address of 1 it leaves the file open there and passes the handle in BC.
  *

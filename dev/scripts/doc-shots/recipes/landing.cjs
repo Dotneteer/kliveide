@@ -2,8 +2,9 @@
  * Screenshots for the landing page's hero carousel and feature sections (`docs/landing/`), in
  * English. Shots go to `images/landing/`.
  *
- * Everything shows one program running: ScrollNutter.nex, the annotated ZX Spectrum Next demo in
- * `dev/experiments/testprojects/disann/` (its `.nex.dis` holds labels, synopses and comments). The
+ * Everything shows one program running: ScrollNutter.nex, a demo of the ZX Spectrum Next's distribution
+ * (`npm run next-distro:fetch`), with Klive's annotations of it from `dev/experiments/testprojects/disann/`
+ * (its `.nex.dis` holds labels, synopses and comments). The
  * recipe runs it with `nex-run`, then photographs:
  *
  * - `emulator-scrollnutter.webp` - the emulator running the demo;
@@ -21,6 +22,7 @@ const path = require("path");
 const fs = require("fs");
 const os = require("os");
 const { fixtureProjectFolder, REPO } = require("../harness.cjs");
+const { readDistroFile } = require("../../next-distro/images.cjs");
 
 const DEMO = path.join(REPO, "dev", "experiments", "testprojects", "disann");
 const USER_HOME = path.join(os.tmpdir(), "klive-landing-home");
@@ -66,7 +68,7 @@ module.exports = {
       // --- A Next project, so the machine is the Next; the demo and its annotations beside it
       await klive.cmd(`newp zxnext ${fx.name} -p "${fx.parent}" -o`, 12000);
       const nex = path.join(fx.project, "ScrollNutter.nex");
-      fs.copyFileSync(path.join(DEMO, "ScrollNutter.nex"), nex);
+      fs.writeFileSync(nex, readDistroFile("nextzxos-26.11", "demos/scrollnutter/ScrollNutter.nex"));
       fs.copyFileSync(path.join(DEMO, "ScrollNutter.nex.dis"), `${nex}.dis`);
       await klive.cmd("cls", 500);
 

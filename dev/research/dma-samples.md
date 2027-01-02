@@ -28,7 +28,7 @@ Practical, ready-to-assemble examples for hardware sprite handling:
 Production-quality Z80 assembly programs using DMA for system operations:
 
 **Notable DMA Programs:**
-- `nexload.asm` — Production bootloader using DMA for efficient memory initialization
+- `nexload.asm` (in the ZX Spectrum Next's distribution, `src/asm/nexload/`) — Production bootloader using DMA for efficient memory initialization
 - `tosprram.asm` — Sprite RAM utility with DMA-based transfers
 - `streaming.asm` — Real-time streamed data transfers via DMA
 - `loader.asm` — File loading utilities leveraging DMA

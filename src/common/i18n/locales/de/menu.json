@@ -184,5 +184,11 @@
   "menu.next.joystickMode.md1": "MD 1 (Port $1F)",
   "menu.next.joystickMode.md2": "MD 2 (Port $37)",
   "menu.next.joystickMode.userDefined": "Benutzerdefiniert (joymap)",
-  "menu.machine.downloadNeeded": "{name} (Download erforderlich, {size} MB)"
+  "menu.machine.downloadNeeded": "{name} (Download erforderlich, {size} MB)",
+  "menu.next.distributions": "System/Next-Downloads",
+  "menu.next.noDistributions": "Keine Downloads",
+  "menu.next.distribution": "{release} ({size} MB)",
+  "menu.next.showInFolder": "Im Ordner anzeigen",
+  "menu.next.deleteDistribution": "Löschen...",
+  "menu.next.deleteOldCards": "Alte SD-Karten-Downloads löschen ({size} MB)..."
 }

@@ -100,5 +100,11 @@
   "messages.sdCard.check.reset": "Auf Standardkarte zurücksetzen",
   "messages.sdCard.check.useDefault": "Standardkarte verwenden",
   "messages.sdCard.check.select": "Abbild auswählen...",
-  "messages.sdCard.check.continue": "Trotzdem fortfahren"
+  "messages.sdCard.check.continue": "Trotzdem fortfahren",
+  "messages.sdCard.deleteDistribution": "Das heruntergeladene System/Next mit {release} löschen? Ein Modell, das es benötigt, lädt es erneut herunter. Ihre SD-Karten bleiben erhalten.\n\n{file}",
+  "messages.sdCard.deleteOldCards": "Die von einem früheren Klive heruntergeladenen SD-Karten löschen? Klive verwendet sie nicht mehr. Die Karten, die Ihre Maschinen verwenden, bleiben erhalten.\n\n{files}",
+  "messages.sdCard.notMade": "Die SD-Karte für das Modell {model} konnte nicht erstellt werden.",
+  "messages.sdCard.notMadeDetail": "Prüfen Sie den freien Speicherplatz. Klive konnte diese Datei nicht schreiben:\n\n{file}",
+  "messages.standIn.uses": "Klive verwendet {machine} als Maschinentyp.",
+  "messages.standIn.reason": "Das Modell {model} kann ohne den Download seiner Systemsoftware nicht gestartet werden. Um sie später herunterzuladen, wählen Sie die Maschine erneut aus."
 }

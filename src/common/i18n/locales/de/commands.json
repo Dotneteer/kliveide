@@ -294,5 +294,6 @@
   "commands.detection.overlap": "Erreichbarer Code landet innerhalb einer anderen Instruktion.",
   "commands.detection.cannotRead": "{path} kann nicht gelesen werden, daher wurde nichts hineingeschrieben.",
   "commands.detection.needsAdvancedDebugging": "Die Erkennung liest die Codeabdeckung, die Teil des erweiterten Debuggings ist. Schalten Sie es mit 'set -u {setting} 1' ein und starten Sie Klive dann neu.",
-  "commands.detection.noCoverageSupport": "Diese Maschine erfasst keine Codeabdeckung."
+  "commands.detection.noCoverageSupport": "Diese Maschine erfasst keine Codeabdeckung.",
+  "commands.romAnn.needsSystemNext": "{rom} ist in System/Next mit NextZXOS {version} enthalten, das nicht auf diesem Computer ist."
 }

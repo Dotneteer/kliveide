@@ -294,5 +294,6 @@
   "commands.detection.overlap": "Az elérhető kód egy másik utasítás belsejébe érkezik.",
   "commands.detection.cannotRead": "A(z) {path} nem olvasható, ezért semmi sem íródott bele.",
   "commands.detection.needsAdvancedDebugging": "A felismerés a kódlefedettséget olvassa, amely a fejlett hibakeresés része. Bekapcsolás: 'set -u {setting} 1', majd a Klive újraindítása.",
-  "commands.detection.noCoverageSupport": "Ez a gép nem tárol kódlefedettséget."
+  "commands.detection.noCoverageSupport": "Ez a gép nem tárol kódlefedettséget.",
+  "commands.romAnn.needsSystemNext": "{rom}: a System/Next része (NextZXOS {version}), amely nincs ezen a számítógépen."
 }
