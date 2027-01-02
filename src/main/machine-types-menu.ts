@@ -3,7 +3,7 @@ import type { MachineInfo } from "@common/machines/info-types";
 import { resolveModelId } from "@common/machines/machine-registry";
 import { MachineFavorite, favoriteKey, resolveMachineModel } from "@common/machines/machine-favorites";
 import { t } from "@common/i18n/i18n";
-import { formatMegabytes } from "@common/zxnext/nextSdDownload";
+import { formatMegabytes } from "@common/utils/megabytes";
 
 /**
  * Selects a machine type (and model) from the machine menu
@@ -27,7 +27,7 @@ export const SELECT_MACHINE_ACCELERATOR = "CmdOrCtrl+Shift+M";
  * @param currentModelId The model running now
  * @param select Called when the user picks a machine type
  * @param openSelector Called when the user picks "Select machine…"
- * @param downloadNeeded `favoriteKey` -> bytes to download before the model can run (a Next's SD card)
+ * @param downloadNeeded `favoriteKey` -> bytes to download before the model can run (a Next's distribution)
  */
 export function createMachineTypesMenu(
   registry: readonly MachineInfo[],

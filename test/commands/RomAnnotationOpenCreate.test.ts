@@ -57,6 +57,17 @@ describe("rom-ann-open -create", () => {
     vi.clearAllMocks();
   });
 
+  it("offers the download of a Next ROM that is not here, and says what it needs when declined", async () => {
+    const { context } = contextFor();
+    context.mainApi.ensureNextRomSet = vi.fn(async () => false);
+    const rom = "zxnext/nextzxos-26.11/enNextZX.rom";
+    const result = await new RomAnnotationOpenCommand().execute(context, { rom });
+    expect(context.mainApi.ensureNextRomSet).toHaveBeenCalledWith("nextzxos-26.11");
+    expect(result.success).toBe(false);
+    expect(result.finalMessage).toBe(`${rom} is in System/Next with NextZXOS 2.10a, which is not on this computer.`);
+    expect(context.mainApi.readBinaryFile).not.toHaveBeenCalled();
+  });
+
   it("declares the option", () => {
     const command = new RomAnnotationOpenCommand();
     expect(command.argumentInfo.commandOptions).toContain("-create");

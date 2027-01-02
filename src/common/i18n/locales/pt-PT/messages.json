@@ -100,6 +100,5 @@
   "messages.sdCard.check.reset": "Repor o cartão predefinido",
   "messages.sdCard.check.useDefault": "Usar o cartão predefinido",
   "messages.sdCard.check.select": "Selecionar imagem...",
-  "messages.sdCard.check.continue": "Continuar mesmo assim",
-  "messages.sdCard.deleteDownloaded": "Eliminar o cartão SD {card} transferido? Um modelo que precise dele volta a transferi-lo."
+  "messages.sdCard.check.continue": "Continuar mesmo assim"
 }

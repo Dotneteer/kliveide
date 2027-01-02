@@ -1854,12 +1854,15 @@ In a dialog row, buttons and checkbox labels keep their size on one line (`flex-
 or the path is what shrinks.
 
 Every download dialog uses this one **progress bar** (the z88dk dialog had it first; the ZX Spectrum Next
-SD card download dialog copies its classes, it does not invent a second bar). It is a thin 6px track in
+system software dialog copies its classes, it does not invent a second bar). It is a thin 6px track in
 `--accent-subtle` with an `--accent-solid` fill, its label and Cancel on the same row; when the size is
 unknown (unpacking, no Content-Length) the fill becomes a sliding block of the same colours rather
 than a bar stuck at zero. Progress is the accent because it is the dialog's current activity, not a
 verdict - the verdict colours above apply only once it settles. The row keeps its place while idle
-("Not downloading", dimmed), so starting a download never resizes the dialog. A tool whose version
+("Not downloading", dimmed), so starting a download never resizes the dialog. A dialog that only
+downloads does better: one slot of one height holds the setting (the folder) until the work starts, then
+the progress. Show a thing when it can be used: the address to copy belongs to a failed download, "Use
+default" to a changed folder. A dialog opening in the emulator window has to fit its small size. A tool whose version
 works but is outside the supported range is the warning tone (`--status-warning`), never error.
 
 ## Translated Text Is ~40 % Longer: Check New UI In The `qps` Locale

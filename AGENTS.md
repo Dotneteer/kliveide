@@ -314,9 +314,13 @@ merely uncoloured, which no route diff can see.
   read-only); tools use `dev/scripts/next-distro/images.cjs`. A set is recorded in
   `src/common/zxnext/nextRomSets.json`; its facts (key-wait loop, tape trap) are proved by
   `test/zxnext-hw/rom/rom-facts.test.ts`.
-- The committed ROM files, and the SD cards on kliveide.net with their `next-sd:*` scripts and
-  `src/main/next-sd/`, are still there until the plan's Phases 3 and 4 replace them: the app's working
-  card and the installer's card still come from them (`npm run next-sd:fetch`).
+- **A Next model starts only when its distribution is here**: `ensureNextDistribution` is the first step of
+  `setupZxSpectrumNext`, and opens the download dialog (`dialogs/nextDistro/`). Declining keeps the running
+  machine; at startup a stand-in runs and the settings keep the Next. A model's SD card is a writable copy
+  of the distribution's image (`workingCards.ts`).
+- The committed ROM files, the SD cards on kliveide.net with their `next-sd:*` scripts and the installer's
+  card (`npm run next-sd:fetch`) are still there until the plan's Phase 4 removes them; the app no longer
+  uses them.
 - A version-sensitive hardware test runs every profile (`createSession({ profile })`,
   `forEachProfile`); one that runs only one profile is a review smell.
 

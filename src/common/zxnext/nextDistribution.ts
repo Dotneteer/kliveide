@@ -4,6 +4,8 @@
  * (`dev/plans/NEXT_DISTRIBUTION_PLAN.md`).
  */
 
+import type { NextRomSetId } from "./romSets";
+
 /** Why getting the distribution failed; the dialog words each kind its own way */
 export type NextDistroErrorKind =
   /** No connection, or it broke */
@@ -32,11 +34,11 @@ export type NextDistroErrorKind =
   | "failed";
 
 /** What is going on, in the order of the steps */
-export type NextDistroStep = "download" | "image" | "check";
+export type NextDistroStep = "download" | "image" | "check" | "card";
 
 /**
- * Progress of a step: bytes for `download` (the total is approximate, and `done` may pass it), files for
- * the others
+ * Progress of a step: bytes for `download` (the total is approximate, and `done` may pass it) and `card`,
+ * files for the others
  */
 export type NextDistroProgress = { step: NextDistroStep; done: number; total: number };
 
@@ -49,3 +51,38 @@ export type NextDistroLocations = {
   lastFolder?: string;
   sets?: Record<string, string>;
 };
+
+/** A failure, as it reaches the dialog; `message` is the technical detail (English) */
+export type NextDistroFailure = { kind: NextDistroErrorKind; message: string; detail?: number | string };
+
+/** What the download dialog (`NEXT_DISTRO_DIALOG`) is opened with */
+export type NextDistroDialogData = {
+  /** The model that needs the distribution, and its display name */
+  modelId: string;
+  modelName: string;
+  /** One download makes every model of the set ready */
+  setId: NextRomSetId;
+  /** The release's NextZXOS version ("2.10a") */
+  nextZxOs: string;
+  /** Bytes: the download (approximate), and the most disk space the work takes */
+  downloadSize: number;
+  spaceNeeded: number;
+  /** The folder offered, and the one "Use default" goes back to */
+  folder: string;
+  defaultFolder: string;
+  /** Where the release is, for a user who downloads it in a browser */
+  url: string;
+  /** The image that is there but cannot be used */
+  damagedImage?: string;
+};
+
+/** "ready": the distribution is on this computer now; "declined": the user closed the dialog without it */
+export type NextDistroDialogResult = "ready" | "declined";
+
+/** The work the main process does for the dialog, which polls this */
+export type NextDistroStatus =
+  | { state: "idle" }
+  | { state: "running"; progress?: NextDistroProgress }
+  | { state: "done" }
+  | { state: "failed"; error: NextDistroFailure }
+  | { state: "cancelled" };

@@ -1,53 +1,51 @@
 import { useMemo, useRef } from "react";
 
 import { useT } from "@common/i18n/useT";
-import type { NextSdDownloadDialogData } from "@common/zxnext/nextSdDownload";
+import type { NextDistroDialogData, NextDistroDialogResult } from "@common/zxnext/nextDistribution";
 import { Modal } from "@controls/Modal";
 import { useMainApi } from "@renderer/core/MainApi";
 import { useController } from "@mvc/react/useController";
 import { useViewModel } from "@mvc/react/useViewModel";
 
-import { NextSdDownloadController } from "./NextSdDownloadController";
-import type { NextSdDownloadPorts } from "./NextSdDownloadPorts";
-import { NextSdDownloadView } from "./NextSdDownloadView";
-
-export type { NextSdDownloadDialogResult } from "@common/zxnext/nextSdDownload";
-import type { NextSdDownloadDialogResult } from "@common/zxnext/nextSdDownload";
+import { NextDistroController } from "./NextDistroController";
+import type { NextDistroPorts } from "./NextDistroPorts";
+import { NextDistroView } from "./NextDistroView";
 
 type Props = {
-  data: NextSdDownloadDialogData;
-  onClose: (result: NextSdDownloadDialogResult) => void;
+  data: NextDistroDialogData;
+  onClose: (result: NextDistroDialogResult) => void;
 };
 
 /**
  * Wiring only: ports built from the renderer services, and the modal frame around the view. Every
  * decision lives in the controller and the model (`dev/ai/ui-mvc-guide.md`).
  */
-export const NextSdDownloadDialog = ({ data, onClose }: Props) => {
-  // --- Subscribes the dialog to language changes; its texts come from the view model
-  useT();
+export const NextDistroDialog = ({ data, onClose }: Props) => {
+  const t = useT();
   const mainApi = useMainApi();
 
   // --- The controller keeps its ports for its lifetime; read the callback through a ref
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
 
-  const ports = useMemo<NextSdDownloadPorts>(
+  const ports = useMemo<NextDistroPorts>(
     () => ({
       service: {
-        start: (setId) => mainApi.startNextSdCardDownload(setId),
-        status: (setId) => mainApi.getNextSdCardDownloadStatus(setId),
-        cancel: (setId) => mainApi.cancelNextSdCardDownload(setId),
-        importFile: (setId) => mainApi.importNextSdCardFile(setId)
+        start: (modelId, folder, file) => mainApi.startNextDistro(modelId, folder, file),
+        status: (setId) => mainApi.getNextDistroStatus(setId),
+        cancel: (setId) => mainApi.cancelNextDistro(setId),
+        pickFolder: (current) => mainApi.pickNextDistroFolder(current),
+        pickCopy: () => mainApi.pickNextDistroCopy(),
+        showLicense: () => mainApi.showNextLicense()
       },
       clipboard: { writeText: (text) => navigator.clipboard.writeText(text) },
-      wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+      clock: { now: () => Date.now(), wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)) },
       close: { close: (result) => onCloseRef.current(result) }
     }),
     [mainApi]
   );
 
-  const controller = useController(() => new NextSdDownloadController(ports, data));
+  const controller = useController(() => new NextDistroController(ports, data));
   const vm = useViewModel(controller);
 
   return (
@@ -60,10 +58,8 @@ export const NextSdDownloadDialog = ({ data, onClose }: Props) => {
       primaryLabel={vm.primary.label}
       primaryEnabled={vm.primary.enabled}
       secondaryLabel={vm.secondary.label}
-      secondaryEnabled={vm.secondary.enabled}
-      secondaryVisible={true}
-      cancelLabel={vm.cancel.label}
-      cancelEnabled={vm.cancel.enabled}
+      secondaryVisible={vm.secondary.visible}
+      cancelLabel={t("common.button.cancel")}
       initialFocus="primary"
       closeOnOutsideClick={false}
       onClose={() => {
@@ -79,11 +75,11 @@ export const NextSdDownloadDialog = ({ data, onClose }: Props) => {
         return true;
       }}
       onSecondaryClicked={async () => {
-        void controller.dispatch({ type: "importRequested" });
+        void controller.dispatch({ type: "copyRequested" });
         return true;
       }}
     >
-      <NextSdDownloadView vm={vm} dispatch={(intent) => void controller.dispatch(intent)} />
+      <NextDistroView vm={vm} dispatch={(intent) => void controller.dispatch(intent)} />
     </Modal>
   );
 };

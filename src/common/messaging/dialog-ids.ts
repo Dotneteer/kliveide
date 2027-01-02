@@ -30,5 +30,5 @@ export const Z88_INSERT_CARD_DIALOG = EMU_DIALOG_BASE + 4;
 export const Z88_EXPORT_CARD_DIALOG = EMU_DIALOG_BASE + 5;
 export const Z88_CHANGE_RAM_DIALOG = EMU_DIALOG_BASE + 6;
 export const JOYSTICK_BINDINGS_DIALOG = EMU_DIALOG_BASE + 7;
-// --- A ZX Spectrum Next model's SD card is not here: download or import it
-export const NEXT_SD_DOWNLOAD_DIALOG = EMU_DIALOG_BASE + 8;
+// --- A ZX Spectrum Next model's distribution (System/Next) is not here: download it, or use a copy
+export const NEXT_DISTRO_DIALOG = EMU_DIALOG_BASE + 8;

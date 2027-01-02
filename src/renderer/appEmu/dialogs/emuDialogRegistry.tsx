@@ -12,7 +12,7 @@ import {
   MACHINE_SELECT_DIALOG,
   SETTINGS_DIALOG,
   BORIEL_SETUP_DIALOG,
-  NEXT_SD_DOWNLOAD_DIALOG
+  NEXT_DISTRO_DIALOG
 } from "@common/messaging/dialog-ids";
 import type { AboutDialogData } from "@common/messaging/about-dialog";
 import { AboutDialog, AboutDialogResult } from "@renderer/appIde/dialogs/AboutDialog";
@@ -55,10 +55,8 @@ import {
   type BorielSetupDialogResult
 } from "@renderer/appIde/dialogs/boriel/BorielSetupDialog";
 
-import {
-  NextSdDownloadDialog,
-  type NextSdDownloadDialogResult
-} from "./nextSdDownload/NextSdDownloadDialog";
+import type { NextDistroDialogResult } from "@common/zxnext/nextDistribution";
+import { NextDistroDialog } from "./nextDistro/NextDistroDialog";
 
 export type EmuDialogResult =
   | JoystickBindingsDialogResult
@@ -72,7 +70,7 @@ export type EmuDialogResult =
   | MachineSelectDialogResult
   | SettingsDialogResult
   | BorielSetupDialogResult
-  | NextSdDownloadDialogResult;
+  | NextDistroDialogResult;
 
 export type EmuDialogRenderer = (
   data: any,
@@ -129,7 +127,7 @@ export const emuDialogRegistry: Record<number, EmuDialogRenderer> = {
   [BORIEL_SETUP_DIALOG]: (data, controls) => (
     <BorielSetupDialog mode={data?.mode} onClose={(result) => controls.close(result)} />
   ),
-  [NEXT_SD_DOWNLOAD_DIALOG]: (data, controls) => (
-    <NextSdDownloadDialog data={data} onClose={(result) => controls.close(result)} />
+  [NEXT_DISTRO_DIALOG]: (data, controls) => (
+    <NextDistroDialog data={data} onClose={(result) => controls.close(result)} />
   )
 };

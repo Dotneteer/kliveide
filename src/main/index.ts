@@ -89,9 +89,9 @@ import { mainStore } from "./main-store";
 import { createWindowStateManager } from "./WindowStateManager";
 import { changeMachineType, logEmuEvent } from "./registeredMachines";
 import { setStandIn } from "./standInMachine";
-import { NEW_PROJECT_NEXT_PROFILE_ID } from "@emu/machines/zxNext/nextProfiles";
+import { noteDeclinedAtStartup, readyNextModel } from "./next-distro/nextModelGate";
 import { MI_ZXNEXT } from "@common/machines/constants";
-import { getLaunchSwitches, resolveLaunchMachine, START_SWITCH } from "./launch-switches";
+import { getLaunchSwitches, resolveLaunchMachine, skipsLastProjectReopen, START_SWITCH } from "./launch-switches";
 import {
   FALLBACK_SESSION_MACHINE,
   getMachineName,
@@ -105,7 +105,7 @@ import { setC64CartridgeFile } from "./machine-menus/c64-cart-menus";
 import { setVic20CartridgeFile } from "./machine-menus/vic20-cart-menus";
 import { processBuildFile } from "./build";
 import { machineMenuRegistry } from "./machine-menus/machine-menu-registry";
-import { SETTING_EMU_STAY_ON_TOP, SETTING_IDE_CLOSE_EMU } from "@common/settings/setting-const";
+import { SETTING_EMU_STAY_ON_TOP, SETTING_IDE_CLOSE_EMU, SETTING_IDE_OPEN_LAST_PROJECT } from "@common/settings/setting-const";
 import {
   appSettings,
   getSettingValue,
@@ -137,14 +137,9 @@ process.env.DIST = join(process.env.DIST_ELECTRON, "dist");
 process.env.PUBLIC = app.isPackaged
   ? process.resourcesPath
   : join(process.env.DIST_ELECTRON, "src/public");
-// --- A development run finds the Next's SD base cards where `npm run next-sd:fetch` puts them; a packaged app has
-// only its own. A development run
-// --- started with the variable set keeps it: another folder, or empty for no cards (the manual
-// --- tests and the doc screenshots use that to see a model whose card must be downloaded)
-process.env.KLIVE_NEXT_SD_DEV_CARDS = app.isPackaged
-  ? ""
-  : (process.env.KLIVE_NEXT_SD_DEV_CARDS ?? join(process.env.DIST_ELECTRON, ".local/next-sd"));
-// --- The same for the Next distributions `npm run next-distro:fetch` makes, for its ROMs; empty for none
+// --- A development run finds the Next distributions where `npm run next-distro:fetch` makes them; a packaged app has
+// --- only the user's own. A development run started with the variable set keeps it: another folder, or empty for none
+// --- (the manual tests and the doc screenshots use that to see a model that needs the download)
 process.env.KLIVE_NEXT_DISTRO_DEV = app.isPackaged
   ? ""
   : (process.env.KLIVE_NEXT_DISTRO_DEV ?? join(process.env.DIST_ELECTRON, ".local/next-distro"));
@@ -496,19 +491,26 @@ async function createAppWindows() {
           );
         }
       }
-      if (outcome === "declined" && machineId === MI_ZXNEXT && modelId !== NEW_PROJECT_NEXT_PROFILE_ID) {
-        // --- The saved Next model's SD card is not here and the user did not download it: this session runs the
-        // default model, and the settings keep the
-        // --- saved one until the user changes the machine on purpose
+      if (outcome === "declined" && machineId === MI_ZXNEXT) {
+        // --- The saved Next model needs its system software, and the user did not download it: this session runs
+        // --- a Next that is ready, or a ZX Spectrum 48K, and the settings keep the saved machine until the user
+        // --- changes the machine on purpose
         setStandIn({ machineId, modelId, config: machineConfig });
-        const standIn = NEW_PROJECT_NEXT_PROFILE_ID;
-        const standInConfig = getModelConfig(MI_ZXNEXT, standIn) ?? {};
-        if ((await changeMachineType(MI_ZXNEXT, standIn, standInConfig, { keepStandIn: true })) === "applied") {
+        const reopens = !!getSettingValue(SETTING_IDE_OPEN_LAST_PROJECT) && !skipsLastProjectReopen(launchSwitches);
+        noteDeclinedAtStartup(modelId, reopens ? appSettings.project?.folderPath : undefined);
+        const nextModel = readyNextModel();
+        const standIn = nextModel
+          ? { machineId: MI_ZXNEXT as string, modelId: nextModel as string }
+          : { ...FALLBACK_SESSION_MACHINE };
+        const standInConfig = getModelConfig(standIn.machineId, standIn.modelId) ?? {};
+        if ((await changeMachineType(standIn.machineId, standIn.modelId, standInConfig, { keepStandIn: true })) === "applied") {
           await logEmuEvent(
-            `This session runs the ${getMachineName(MI_ZXNEXT, standIn)}; the ${getMachineName(MI_ZXNEXT, modelId)} stays the saved machine`,
+            `This session runs the ${getMachineName(standIn.machineId, standIn.modelId)}; ` +
+              `the ${getMachineName(machineId, modelId)} stays the saved machine`,
             "yellow"
           );
-          modelId = standIn;
+          machineId = standIn.machineId;
+          modelId = standIn.modelId;
           machineConfig = standInConfig;
         }
       }

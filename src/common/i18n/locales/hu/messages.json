@@ -100,6 +100,5 @@
   "messages.sdCard.check.reset": "Kártya visszaállítása",
   "messages.sdCard.check.useDefault": "Alapértelmezett kártya",
   "messages.sdCard.check.select": "Képfájl kiválasztása...",
-  "messages.sdCard.check.continue": "Folytatás mindenképp",
-  "messages.sdCard.deleteDownloaded": "Biztosan törli a letöltött {card} SD-kártyát? Az a modell, amelynek szüksége van rá, újra letölti."
+  "messages.sdCard.check.continue": "Folytatás mindenképp"
 }

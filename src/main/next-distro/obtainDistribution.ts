@@ -28,6 +28,9 @@ import { fileKind, type ImageJob, type ImageJobOptions } from "./imageJob";
 /** The one place the distribution is downloaded from */
 export const NEXT_DISTRO_HOST = "https://gitlab.com/";
 
+/** The Next License, which System/Next and NextZXOS come under */
+export const NEXT_LICENSE_URL = `${NEXT_DISTRO_HOST}thesmog358/tbblue/-/blob/master/LICENSE.md`;
+
 /** The download host: the fixed one, or `KLIVE_NEXT_DISTRO_BASE_URL` in a Klive that is not packaged */
 export function nextDistroHost(isPackaged: boolean, env: NodeJS.ProcessEnv = process.env): string {
   const url = (!isPackaged && env.KLIVE_NEXT_DISTRO_BASE_URL) || NEXT_DISTRO_HOST;
@@ -175,7 +178,7 @@ async function ensureFreeSpace(
   }
 }
 
-async function freeBytesOf(folder: string): Promise<number> {
+export async function freeBytesOf(folder: string): Promise<number> {
   try {
     const stats = await fs.promises.statfs(folder);
     return stats.bavail * stats.bsize;

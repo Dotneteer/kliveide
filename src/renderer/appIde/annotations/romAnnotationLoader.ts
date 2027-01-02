@@ -146,7 +146,11 @@ function readShippedRomPage(
   const romFile = canonicalShippedSidecar(sidecar).replace(/\.dis$/i, "");
   let pending = shippedRomBytes.get(romFile);
   if (!pending) {
-    pending = files.readBinaryFile(`${SHIPPED_ROM_FOLDER}/${romFile}`).catch(() => undefined);
+    pending = files.readBinaryFile(`${SHIPPED_ROM_FOLDER}/${romFile}`).catch(() => {
+      // --- A Next ROM whose distribution is not here yet may be there next time
+      shippedRomBytes.delete(romFile);
+      return undefined;
+    });
     shippedRomBytes.set(romFile, pending);
   }
   return pending.then((bytes) => bytes?.subarray(page * 0x4000, Math.min(bytes.length, (page + 1) * 0x4000)));

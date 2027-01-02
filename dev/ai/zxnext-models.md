@@ -83,7 +83,7 @@ decisions (D-A to D-G) and what to do once the VHDL appears.
   `https://kliveide.net/next-sd/<setId>.cim.gz` into `<Klive home>/next-sd/` and accepted only with the
   manifest's hashes. A model is *ready* when its working
   copy exists or its set's card is here (D-7); one that is not goes through the gate in
-  `setupZxSpectrumNext`: the download dialog (`NEXT_SD_DOWNLOAD_DIALOG`), and declining it declines the
+  `setupZxSpectrumNext`: the download dialog (`NEXT_DISTRO_DIALOG`), and declining it declines the
   machine change (at startup the default model stands in, `src/main/standInMachine.ts`). Before a Next
   boots, `checkNextSdCard` checks its card; a card NextZXOS cannot boot opens one dialog (reset, kept
   aside as `<name>.broken-<stamp>.cim`; another image; continue).
@@ -134,7 +134,7 @@ decisions (D-A to D-G) and what to do once the VHDL appears.
 | ROM set manifest (provenance, hashes, page CRCs, facts, SD image) | `src/common/zxnext/nextRomSets.json`, typed by `src/common/zxnext/romSets.ts` (`nextRomPath`, `nextRomFolder`) |
 | ROMs and sidecars | `src/public/roms/zxnext/<setId>/` |
 | SD base images | `https://kliveide.net/next-sd/<setId>.cim.gz` (`gh-pages`), fetched into `.local/next-sd/` by `npm run next-sd:fetch`; the installer's card in `<resources>/next-sd/` |
-| Where the app finds cards, working copies | `src/main/next-sd/nextSdCards.ts` |
+| Where the app finds the distributions; the gate and its download dialog; working cards | `src/main/next-distro/` (`nextDistributions.ts`, `nextModelGate.ts`, `workingCards.ts`), `src/renderer/appEmu/dialogs/nextDistro/` |
 | SD card menus | `src/main/machine-menus/zx-next-menus.ts` |
 | ROM loading, CRC check, facts written to the core | `src/emu/machines/zxNext/ZxNextWasmV2Machine.ts` |
 | NEX minimum-core check | `NexFileViewerPanel.tsx`, against the active model |

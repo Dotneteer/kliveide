@@ -1,6 +1,6 @@
 # ZX Spectrum Next: download System/Next instead of shipping it
 
-Status: **Phases 0 and 1 are done** (2027-01-02); nothing a user sees has changed yet. Branch: `next-distribution-download`. Target: **0.74.0**.
+Status: **Phases 0 to 3 are done** (2027-01-02); the files themselves are still in the repository and the installer. Branch: `next-distribution-download`. Target: **0.74.0**.
 §8 lists the open questions; none blocks Phases 0 and 1.
 
 ## 1. Why
@@ -227,7 +227,7 @@ What Phase 3 must know:
 - The command line finds the images through `~/Klive/klive.settings`; a portable Windows Klive keeps its settings elsewhere, so there it needs `--next-distro`.
 - `npm run test:visual -- --tier browser` times out waiting for the program. It did so before this phase too.
 
-### Phase 3 - The dialog and the gate
+### Phase 3 - The dialog and the gate: done (2027-01-02), not checked on Windows
 1. The dialog of §5, with English texts and translator context (`npm run i18n:keys`).
 2. Move the gate to the start of `setupZxSpectrumNext` (D7). Keep the card check after it.
 3. The startup and project stand-in (D8).
@@ -236,6 +236,19 @@ What Phase 3 must know:
 
 *Tests:* controller tests for every state and failure; setup tests for first use, update with an existing card, a user's own card, decline, decline at
 startup and a moved folder. Then a check in the running app on macOS, and on Windows for paths and permissions.
+
+**Result.** In the built app on macOS, with no Next files at all: opening a Next project offers the download; the real 26.11 download took 29 seconds, left a read-only image and a
+writable card, and the Next booted. Cancel leaves no file and the 48K running; starting Klive on a saved Next project asks once, runs the 48K, and keeps the project and the settings on the Next.
+- **The dialog is shorter than §5's draft** (the author found the first version crowded; it did not fit the emulator window): one sentence with the sizes, one about the license with a *Show License*
+  link, and the folder. The progress takes the folder's place during the work; *Use Default* appears for a changed folder, and the link to copy after a failed download.
+- The code is `src/main/next-distro/` (`nextModelGate.ts`, `distroService.ts`, `distroJobs.ts`, `prepareModel.ts`, `workingCards.ts`) and `dialogs/nextDistro/`. The old download dialog and service are gone.
+- The old cards are offered for deletion in Machine > SD Card > *System/Next Downloads*, only when there are any.
+- A ROM annotation of a missing set offers the download from the menu and from `rom-ann-open`/`rom-ann-new`.
+
+What Phase 4 must know:
+- **Windows is unchecked**: paths, permissions, the read-only image, and a portable Klive, whose data folder lies inside the program's folder (the "inside the app" check uses the resources folder there).
+- Nothing in the app uses the installer's card, the ROM files or `next-sd:*` any more.
+- The new texts are English only until `npm run i18n:todo`; the screenshot `get-started/next-sd-download.webp` shows the old dialog (its recipe already takes the new one).
 
 ### Phase 4 - Remove the files and add the notices
 1. Delete the 15 distribution ROMs and the two `bootrom_ab.bin` files. Keep the distribution ROMs' sidecars.

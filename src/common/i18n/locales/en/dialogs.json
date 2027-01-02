@@ -3154,10 +3154,235 @@
   "@dialog.createDisk.folder.hint": {
     "context": "A note under the 'Disk file folder' field of the Create Disk File dialog, which makes a blank floppy disk image: where the field's starting folder is. 'disks' and 'Klive/Disks' are folder names: keep them as they are. Wraps over two lines."
   },
-  "dialog.nextSdDownload.title": "ZX Spectrum Next SD Card",
-  "@dialog.nextSdDownload.title": {
-    "context": "Title of the ZX Spectrum Next SD card download dialog, which appears when a Next model's SD card (the disk image the Next boots NextZXOS from) is not on this computer yet. 'ZX Spectrum Next' is a machine name: keep it.",
+  "dialog.nextDistro.title": "ZX Spectrum Next System Software",
+  "@dialog.nextDistro.title": {
+    "context": "Title of the ZX Spectrum Next system software dialog, which downloads System/Next (the Next's operating files, from SpecNext Ltd) when a Next model needs it. 'ZX Spectrum Next' is a machine name: keep it.",
+    "maxChars": 45
+  },
+  "dialog.nextDistro.intro": "The {model} needs System/Next with NextZXOS {version}. It is a free download of about {download} MB and takes {space} MB on the disk.",
+  "@dialog.nextDistro.intro": {
+    "context": "Opening paragraph of the ZX Spectrum Next system software dialog, which downloads System/Next (the Next's operating files, from SpecNext Ltd) when a Next model needs it. 'System/Next' and 'NextZXOS' are names: keep them.",
+    "placeholders": {
+      "model": "The Next model's name, shown verbatim, e.g. 'ZX Spectrum Next (KS3, core 3.03.03)'",
+      "version": "The NextZXOS version, e.g. '2.10a'",
+      "download": "Megabytes, a whole number, e.g. '77'",
+      "space": "Megabytes, a whole number, e.g. '354'"
+    }
+  },
+  "dialog.nextDistro.license": "It comes from SpecNext Ltd under the Next License. It is not part of Klive IDE or its MIT license.",
+  "@dialog.nextDistro.license": {
+    "context": "License statement in the ZX Spectrum Next system software dialog, which downloads System/Next (the Next's operating files, from SpecNext Ltd) when a Next model needs it. 'SpecNext Ltd', 'Next License', 'Klive IDE' and 'MIT' are names: keep them. A 'Show License' link follows it."
+  },
+  "dialog.nextDistro.showLicense": "Show License",
+  "@dialog.nextDistro.showLicense": {
+    "context": "Link after the license statement in the ZX Spectrum Next system software dialog, which downloads System/Next (the Next's operating files, from SpecNext Ltd) when a Next model needs it: opens the Next License in the web browser.",
+    "maxChars": 20
+  },
+  "dialog.nextDistro.damaged": "The image Klive used until now cannot be read: {file}. Choose another folder, or delete that file first.",
+  "@dialog.nextDistro.damaged": {
+    "context": "Warning in the ZX Spectrum Next system software dialog, which downloads System/Next (the Next's operating files, from SpecNext Ltd) when a Next model needs it: the file is there but damaged or changed.",
+    "placeholders": {
+      "file": "The file's full path"
+    }
+  },
+  "dialog.nextDistro.folderLabel": "Save to:",
+  "@dialog.nextDistro.folderLabel": {
+    "context": "Label before the folder the download goes to, in the ZX Spectrum Next system software dialog, which downloads System/Next (the Next's operating files, from SpecNext Ltd) when a Next model needs it.",
+    "maxChars": 12
+  },
+  "dialog.nextDistro.browse": "Change...",
+  "@dialog.nextDistro.browse": {
+    "context": "Button in the ZX Spectrum Next system software dialog, which downloads System/Next (the Next's operating files, from SpecNext Ltd) when a Next model needs it: picks another folder for the download.",
+    "maxChars": 18
+  },
+  "dialog.nextDistro.useDefault": "Use Default",
+  "@dialog.nextDistro.useDefault": {
+    "context": "Button in the ZX Spectrum Next system software dialog, which downloads System/Next (the Next's operating files, from SpecNext Ltd) when a Next model needs it: goes back to Klive's own folder.",
+    "maxChars": 18
+  },
+  "dialog.nextDistro.connecting": "Connecting...",
+  "@dialog.nextDistro.connecting": {
+    "context": "Under the progress bar of the ZX Spectrum Next system software dialog, which downloads System/Next (the Next's operating files, from SpecNext Ltd) when a Next model needs it, before the first data arrives.",
     "maxChars": 40
+  },
+  "dialog.nextDistro.reading": "Reading the file...",
+  "@dialog.nextDistro.reading": {
+    "context": "Under the progress bar of the ZX Spectrum Next system software dialog, which downloads System/Next (the Next's operating files, from SpecNext Ltd) when a Next model needs it, when the user gave a file downloaded earlier.",
+    "maxChars": 40
+  },
+  "dialog.nextDistro.stalled": "No data has arrived for a while. The connection may be lost.",
+  "@dialog.nextDistro.stalled": {
+    "context": "Under the progress bar of the ZX Spectrum Next system software dialog, which downloads System/Next (the Next's operating files, from SpecNext Ltd) when a Next model needs it, when nothing arrived for 30 seconds. The download still waits; the user may cancel."
+  },
+  "dialog.nextDistro.step.download": "Downloading: {done} of about {total} MB",
+  "@dialog.nextDistro.step.download": {
+    "context": "Under the progress bar of the ZX Spectrum Next system software dialog, which downloads System/Next (the Next's operating files, from SpecNext Ltd) when a Next model needs it.",
+    "placeholders": {
+      "done": "Megabytes downloaded so far, e.g. '31.4'",
+      "total": "The download's approximate size in megabytes, e.g. '77'"
+    }
+  },
+  "dialog.nextDistro.step.downloadSpeed": "Downloading: {done} of about {total} MB, {speed} MB/s",
+  "@dialog.nextDistro.step.downloadSpeed": {
+    "context": "Under the progress bar of the ZX Spectrum Next system software dialog, which downloads System/Next (the Next's operating files, from SpecNext Ltd) when a Next model needs it.",
+    "placeholders": {
+      "done": "Megabytes downloaded so far, e.g. '31.4'",
+      "total": "The download's approximate size in megabytes, e.g. '77'",
+      "speed": "Megabytes per second, e.g. '2.1'"
+    }
+  },
+  "dialog.nextDistro.step.downloadSeconds": "Downloading: {done} of about {total} MB, {speed} MB/s, about {seconds} s left",
+  "@dialog.nextDistro.step.downloadSeconds": {
+    "context": "Under the progress bar of the ZX Spectrum Next system software dialog, which downloads System/Next (the Next's operating files, from SpecNext Ltd) when a Next model needs it.",
+    "placeholders": {
+      "done": "Megabytes downloaded so far, e.g. '31.4'",
+      "total": "The download's approximate size in megabytes, e.g. '77'",
+      "speed": "Megabytes per second, e.g. '2.1'",
+      "seconds": "Seconds left, e.g. '20'"
+    }
+  },
+  "dialog.nextDistro.step.downloadMinutes": "Downloading: {done} of about {total} MB, {speed} MB/s, about {minutes} min left",
+  "@dialog.nextDistro.step.downloadMinutes": {
+    "context": "Under the progress bar of the ZX Spectrum Next system software dialog, which downloads System/Next (the Next's operating files, from SpecNext Ltd) when a Next model needs it.",
+    "placeholders": {
+      "done": "Megabytes downloaded so far, e.g. '31.4'",
+      "total": "The download's approximate size in megabytes, e.g. '77'",
+      "speed": "Megabytes per second, e.g. '2.1'",
+      "minutes": "Minutes left, e.g. '3'"
+    }
+  },
+  "dialog.nextDistro.step.image": "Making the image: {done} of {total} files",
+  "@dialog.nextDistro.step.image": {
+    "context": "Under the progress bar of the ZX Spectrum Next system software dialog, which downloads System/Next (the Next's operating files, from SpecNext Ltd) when a Next model needs it: Klive writes the downloaded files to the SD card image.",
+    "placeholders": {
+      "done": "Files done, e.g. '812'",
+      "total": "All files, e.g. '1501'"
+    }
+  },
+  "dialog.nextDistro.step.check": "Checking: {done} of {total} files",
+  "@dialog.nextDistro.step.check": {
+    "context": "Under the progress bar of the ZX Spectrum Next system software dialog, which downloads System/Next (the Next's operating files, from SpecNext Ltd) when a Next model needs it: Klive reads the files back and checks them.",
+    "placeholders": {
+      "done": "Files done, e.g. '812'",
+      "total": "All files, e.g. '1501'"
+    }
+  },
+  "dialog.nextDistro.step.card": "Making the SD card: {done} of {total} MB",
+  "@dialog.nextDistro.step.card": {
+    "context": "Under the progress bar of the ZX Spectrum Next system software dialog, which downloads System/Next (the Next's operating files, from SpecNext Ltd) when a Next model needs it: Klive copies the image to the card the Next model will use.",
+    "placeholders": {
+      "done": "Megabytes copied, e.g. '64'",
+      "total": "All megabytes, e.g. '138'"
+    }
+  },
+  "dialog.nextDistro.download": "Download",
+  "@dialog.nextDistro.download": {
+    "context": "Main button of the ZX Spectrum Next system software dialog, which downloads System/Next (the Next's operating files, from SpecNext Ltd) when a Next model needs it: starts the download.",
+    "maxChars": 13
+  },
+  "dialog.nextDistro.tryAgain": "Try Again",
+  "@dialog.nextDistro.tryAgain": {
+    "context": "Main button of the ZX Spectrum Next system software dialog, which downloads System/Next (the Next's operating files, from SpecNext Ltd) when a Next model needs it after a failed download: starts it again.",
+    "maxChars": 13
+  },
+  "dialog.nextDistro.useCopy": "Use a Copy...",
+  "@dialog.nextDistro.useCopy": {
+    "context": "Button of the ZX Spectrum Next system software dialog, which downloads System/Next (the Next's operating files, from SpecNext Ltd) when a Next model needs it: for a user who downloaded the release in a browser, picks that file (.tar.gz, .zip or .cim).",
+    "maxChars": 20
+  },
+  "dialog.nextDistro.folderTitle": "Folder for the ZX Spectrum Next System Software",
+  "@dialog.nextDistro.folderTitle": {
+    "context": "Title of the folder picker opened by 'Change...' in the ZX Spectrum Next system software dialog, which downloads System/Next (the Next's operating files, from SpecNext Ltd) when a Next model needs it."
+  },
+  "dialog.nextDistro.copyTitle": "Use a Downloaded Copy of System/Next",
+  "@dialog.nextDistro.copyTitle": {
+    "context": "Title of the file picker opened by 'Use a Copy...' in the ZX Spectrum Next system software dialog, which downloads System/Next (the Next's operating files, from SpecNext Ltd) when a Next model needs it."
+  },
+  "dialog.nextDistro.copyFilter": "Archives and SD card images",
+  "@dialog.nextDistro.copyFilter": {
+    "context": "File-type filter in the file picker of the ZX Spectrum Next system software dialog, which downloads System/Next (the Next's operating files, from SpecNext Ltd) when a Next model needs it: .tar.gz, .zip and .cim files."
+  },
+  "dialog.nextDistro.copyLink": "Copy the download link",
+  "@dialog.nextDistro.copyLink": {
+    "context": "Link under a download error in the ZX Spectrum Next system software dialog: copies the release's web address, for downloading it in a browser.",
+    "maxChars": 40
+  },
+  "dialog.nextDistro.copied": "Link copied",
+  "@dialog.nextDistro.copied": {
+    "context": "Replaces 'Copy the download link' in the ZX Spectrum Next system software dialog once it was copied.",
+    "maxChars": 40
+  },
+  "dialog.nextDistro.error.network": "Klive could not reach SpecNext's GitLab repository, or the connection broke. Check the internet connection, or download the file in a browser and use that copy.",
+  "@dialog.nextDistro.error.network": {
+    "context": "Error in the ZX Spectrum Next system software dialog, which downloads System/Next (the Next's operating files, from SpecNext Ltd) when a Next model needs it."
+  },
+  "dialog.nextDistro.error.http": "The server answered with HTTP status {status}. Try again later, or download the file in a browser and use that copy.",
+  "@dialog.nextDistro.error.http": {
+    "context": "Error in the ZX Spectrum Next system software dialog, which downloads System/Next (the Next's operating files, from SpecNext Ltd) when a Next model needs it.",
+    "placeholders": {
+      "status": "An HTTP status code, e.g. '503'"
+    }
+  },
+  "dialog.nextDistro.error.wrongDownload": "The downloaded files are not the expected release, so Klive did not keep them.",
+  "@dialog.nextDistro.error.wrongDownload": {
+    "context": "Error in the ZX Spectrum Next system software dialog, which downloads System/Next (the Next's operating files, from SpecNext Ltd) when a Next model needs it: the downloaded files failed Klive's check."
+  },
+  "dialog.nextDistro.error.wrongCopy": "This file is not the complete release with NextZXOS {version}, or it was changed.",
+  "@dialog.nextDistro.error.wrongCopy": {
+    "context": "Error in the ZX Spectrum Next system software dialog, which downloads System/Next (the Next's operating files, from SpecNext Ltd) when a Next model needs it: the user's own file failed Klive's check.",
+    "placeholders": {
+      "version": "The NextZXOS version, e.g. '2.10a'"
+    }
+  },
+  "dialog.nextDistro.error.wrongRelease": "This is NextZXOS {found}. This model needs NextZXOS {version}.",
+  "@dialog.nextDistro.error.wrongRelease": {
+    "context": "Error in the ZX Spectrum Next system software dialog, which downloads System/Next (the Next's operating files, from SpecNext Ltd) when a Next model needs it: the file is another release.",
+    "placeholders": {
+      "found": "The NextZXOS version found, e.g. '2.08'",
+      "version": "The NextZXOS version, e.g. '2.10a'"
+    }
+  },
+  "dialog.nextDistro.error.noSpaceSize": "There is not enough free disk space: {size} MB are needed.",
+  "@dialog.nextDistro.error.noSpaceSize": {
+    "context": "Error in the ZX Spectrum Next system software dialog, which downloads System/Next (the Next's operating files, from SpecNext Ltd) when a Next model needs it.",
+    "placeholders": {
+      "size": "Megabytes, a whole number, e.g. '77'"
+    }
+  },
+  "dialog.nextDistro.error.noSpace": "The disk is full.",
+  "@dialog.nextDistro.error.noSpace": {
+    "context": "Error in the ZX Spectrum Next system software dialog, which downloads System/Next (the Next's operating files, from SpecNext Ltd) when a Next model needs it: the disk filled up during the work."
+  },
+  "dialog.nextDistro.error.noPermission": "Klive cannot write to this folder. Choose another one.",
+  "@dialog.nextDistro.error.noPermission": {
+    "context": "Error in the ZX Spectrum Next system software dialog, which downloads System/Next (the Next's operating files, from SpecNext Ltd) when a Next model needs it."
+  },
+  "dialog.nextDistro.error.insideApp": "This folder belongs to Klive's own program files, and an update would delete it. Choose another one.",
+  "@dialog.nextDistro.error.insideApp": {
+    "context": "Error in the ZX Spectrum Next system software dialog, which downloads System/Next (the Next's operating files, from SpecNext Ltd) when a Next model needs it."
+  },
+  "dialog.nextDistro.error.foreignFile": "{file} already exists, and it is not the image Klive needs. Choose another folder, or delete that file first.",
+  "@dialog.nextDistro.error.foreignFile": {
+    "context": "Error in the ZX Spectrum Next system software dialog, which downloads System/Next (the Next's operating files, from SpecNext Ltd) when a Next model needs it: Klive does not overwrite a file it did not make.",
+    "placeholders": {
+      "file": "The file's full path"
+    }
+  },
+  "dialog.nextDistro.error.unreadable": "Klive cannot read this file. It must be a .tar.gz, .zip or .cim file.",
+  "@dialog.nextDistro.error.unreadable": {
+    "context": "Error in the ZX Spectrum Next system software dialog, which downloads System/Next (the Next's operating files, from SpecNext Ltd) when a Next model needs it: about the file the user picked."
+  },
+  "dialog.nextDistro.error.cancelled": "The download was cancelled.",
+  "@dialog.nextDistro.error.cancelled": {
+    "context": "Error in the ZX Spectrum Next system software dialog, which downloads System/Next (the Next's operating files, from SpecNext Ltd) when a Next model needs it."
+  },
+  "dialog.nextDistro.error.failed": "The work could not be finished.",
+  "@dialog.nextDistro.error.failed": {
+    "context": "Error in the ZX Spectrum Next system software dialog, which downloads System/Next (the Next's operating files, from SpecNext Ltd) when a Next model needs it: an unexpected failure; a technical detail follows on the next line."
+  },
+  "dialog.about.systemNext": "The ZX Spectrum Next's system software, System/Next with NextZXOS, is not part of Klive IDE. Klive downloads it from SpecNext Ltd under the Next License. NextZXOS is © Garry Lancaster.",
+  "@dialog.about.systemNext": {
+    "context": "Help › About Klive IDE: a license statement. 'System/Next', 'NextZXOS', 'SpecNext Ltd', 'Next License' and 'Klive IDE' are names: keep them."
   },
   "dialog.machineSelect.experimental": "(experimental)",
   "@dialog.machineSelect.experimental": {
@@ -3176,115 +3401,9 @@
     "context": "A search word: typing it into the Select Machine dialog's filter lists the machines still being built. One lowercase word, the same as in '(experimental)'.",
     "maxChars": 20
   },
-  "dialog.nextSdDownload.intro": "The {model} boots NextZXOS from an SD card that is not on this computer yet. Klive can download it from kliveide.net: {download} MB, {size} MB once unpacked.",
-  "@dialog.nextSdDownload.intro": {
-    "context": "Opening paragraph of the ZX Spectrum Next SD card download dialog, which appears when a Next model's SD card (the disk image the Next boots NextZXOS from) is not on this computer yet. 'NextZXOS' (the Next's operating system) and 'kliveide.net' (Klive's website) are names: keep them. Keep the non-breaking spaces between the numbers and 'MB'.",
-    "placeholders": {
-      "model": "The Next model's name, shown verbatim, e.g. 'ZX Spectrum Next (KS2, core 3.02.04)'",
-      "download": "The download's size in megabytes, e.g. '58.6'",
-      "size": "The card's size once unpacked, in megabytes, e.g. '96.0'"
-    }
-  },
-  "dialog.nextSdDownload.progress": "{received} of {total} MB",
-  "@dialog.nextSdDownload.progress": {
-    "context": "Progress text under the progress bar of the ZX Spectrum Next SD card download dialog, which appears when a Next model's SD card (the disk image the Next boots NextZXOS from) is not on this computer yet, while the card downloads.",
-    "placeholders": {
-      "received": "Megabytes downloaded so far, e.g. '12.3'",
-      "total": "The download's size in megabytes, e.g. '58.6'"
-    },
-    "maxChars": 30
-  },
-  "dialog.nextSdDownload.notDownloading": "Not downloading",
-  "@dialog.nextSdDownload.notDownloading": {
-    "context": "Label beside the empty progress bar of the ZX Spectrum Next SD card download dialog before a download starts (the dialog appears when a Next model's SD card is not on this computer yet).",
-    "maxChars": 30
-  },
-  "dialog.nextSdDownload.importing": "Checking the file...",
-  "@dialog.nextSdDownload.importing": {
-    "context": "Shown in the ZX Spectrum Next SD card download dialog, which appears when a Next model's SD card (the disk image the Next boots NextZXOS from) is not on this computer yet while Klive checks a card file the user picked with 'Import a downloaded file...'."
-  },
-  "dialog.nextSdDownload.download": "Download",
-  "@dialog.nextSdDownload.download": {
-    "context": "Main button of the ZX Spectrum Next SD card download dialog, which appears when a Next model's SD card (the disk image the Next boots NextZXOS from) is not on this computer yet: downloads the SD card.",
-    "maxChars": 13
-  },
-  "dialog.nextSdDownload.retry": "Retry",
-  "@dialog.nextSdDownload.retry": {
-    "context": "Main button of the ZX Spectrum Next SD card download dialog, which appears when a Next model's SD card (the disk image the Next boots NextZXOS from) is not on this computer yet after a download failed: tries the download again.",
-    "maxChars": 13
-  },
-  "dialog.nextSdDownload.import": "Import a downloaded file...",
-  "@dialog.nextSdDownload.import": {
-    "context": "Button of the ZX Spectrum Next SD card download dialog, which appears when a Next model's SD card (the disk image the Next boots NextZXOS from) is not on this computer yet for a user who downloaded the card in a browser: picks the downloaded '.cim.gz' or '.cim' file.",
-    "maxChars": 30
-  },
-  "dialog.nextSdDownload.importTitle": "Import a ZX Spectrum Next SD Card",
-  "@dialog.nextSdDownload.importTitle": {
-    "context": "Title of the file picker opened by 'Import a downloaded file...' in the ZX Spectrum Next SD card download dialog, which appears when a Next model's SD card (the disk image the Next boots NextZXOS from) is not on this computer yet."
-  },
-  "dialog.nextSdDownload.importFilter": "SD card images",
-  "@dialog.nextSdDownload.importFilter": {
-    "context": "File-type filter in the file picker opened by 'Import a downloaded file...' in the ZX Spectrum Next SD card download dialog, which appears when a Next model's SD card (the disk image the Next boots NextZXOS from) is not on this computer yet; it lists '.gz' and '.cim' files."
-  },
-  "dialog.nextSdDownload.copy": "Copy link",
-  "@dialog.nextSdDownload.copy": {
-    "context": "Button of the ZX Spectrum Next SD card download dialog, which appears when a Next model's SD card (the disk image the Next boots NextZXOS from) is not on this computer yet beside the card's web address: copies the address, so the user can download the card in a browser.",
-    "maxChars": 13
-  },
-  "dialog.nextSdDownload.copied": "Copied",
-  "@dialog.nextSdDownload.copied": {
-    "context": "Replaces 'Copy link' in the ZX Spectrum Next SD card download dialog, which appears when a Next model's SD card (the disk image the Next boots NextZXOS from) is not on this computer yet once the web address was copied.",
-    "maxChars": 13
-  },
-  "dialog.nextSdDownload.urlLabel": "Web address:",
-  "@dialog.nextSdDownload.urlLabel": {
-    "context": "Label in the ZX Spectrum Next SD card download dialog, which appears when a Next model's SD card (the disk image the Next boots NextZXOS from) is not on this computer yet before the card's web address (a URL), for downloading it in a browser.",
-    "maxChars": 20
-  },
-  "dialog.nextSdDownload.error.network": "Klive could not reach kliveide.net. Check the internet connection, or download the card in a browser and import it.",
-  "@dialog.nextSdDownload.error.network": {
-    "context": "Error in the ZX Spectrum Next SD card download dialog, which appears when a Next model's SD card (the disk image the Next boots NextZXOS from) is not on this computer yet: the download could not connect. 'kliveide.net' is Klive's website: keep it."
-  },
-  "dialog.nextSdDownload.error.http": "The server answered with HTTP status {status}.",
-  "@dialog.nextSdDownload.error.http": {
-    "context": "Error in the ZX Spectrum Next SD card download dialog, which appears when a Next model's SD card (the disk image the Next boots NextZXOS from) is not on this computer yet: the website returned an HTTP error.",
-    "placeholders": {
-      "status": "An HTTP status code, e.g. '404'"
-    }
-  },
-  "dialog.nextSdDownload.error.redirected": "The server sent the download to another address. Klive downloads SD cards only from kliveide.net.",
-  "@dialog.nextSdDownload.error.redirected": {
-    "context": "Error in the ZX Spectrum Next SD card download dialog, which appears when a Next model's SD card (the disk image the Next boots NextZXOS from) is not on this computer yet: the website answered with a redirect, which Klive refuses for safety. 'kliveide.net' is Klive's website: keep it."
-  },
-  "dialog.nextSdDownload.error.noSpace": "There is not enough free disk space. The card needs {size} MB.",
-  "@dialog.nextSdDownload.error.noSpace": {
-    "context": "Error in the ZX Spectrum Next SD card download dialog, which appears when a Next model's SD card (the disk image the Next boots NextZXOS from) is not on this computer yet: the disk is too full for the card and its unpacked copy.",
-    "placeholders": {
-      "size": "Megabytes needed, e.g. '154.6'"
-    }
-  },
-  "dialog.nextSdDownload.error.cancelled": "The download was cancelled.",
-  "@dialog.nextSdDownload.error.cancelled": {
-    "context": "Error in the ZX Spectrum Next SD card download dialog, which appears when a Next model's SD card (the disk image the Next boots NextZXOS from) is not on this computer yet: the download stopped because it was cancelled."
-  },
-  "dialog.nextSdDownload.error.unreadable": "The file could not be read.",
-  "@dialog.nextSdDownload.error.unreadable": {
-    "context": "Error in the ZX Spectrum Next SD card download dialog, which appears when a Next model's SD card (the disk image the Next boots NextZXOS from) is not on this computer yet: the card file the user picked could not be read or unpacked."
-  },
-  "dialog.nextSdDownload.error.wrongDownload": "The downloaded file is not the expected SD card, so Klive did not keep it.",
-  "@dialog.nextSdDownload.error.wrongDownload": {
-    "context": "Error in the ZX Spectrum Next SD card download dialog, which appears when a Next model's SD card (the disk image the Next boots NextZXOS from) is not on this computer yet: the downloaded bytes failed Klive's integrity check (wrong size or checksum)."
-  },
-  "dialog.nextSdDownload.error.wrongImport": "This file is not the SD card of the {model}.",
-  "@dialog.nextSdDownload.error.wrongImport": {
-    "context": "Error in the ZX Spectrum Next SD card download dialog, which appears when a Next model's SD card (the disk image the Next boots NextZXOS from) is not on this computer yet: the file the user imported failed Klive's integrity check.",
-    "placeholders": {
-      "model": "The Next model's name, shown verbatim, e.g. 'ZX Spectrum Next (KS2, core 3.02.04)'"
-    }
-  },
   "dialog.machineSelect.downloadNeeded": "(download needed, {size} MB)",
   "@dialog.machineSelect.downloadNeeded": {
-    "context": "Shown after a machine model's name in the Select Machine dialog when the model cannot run before something is downloaded (a ZX Spectrum Next's SD card).",
+    "context": "Shown after a machine model's name in the Select Machine dialog when the model cannot run before something is downloaded (a ZX Spectrum Next's system software).",
     "placeholders": {
       "size": "The download's size in megabytes, e.g. '58.6'"
     },

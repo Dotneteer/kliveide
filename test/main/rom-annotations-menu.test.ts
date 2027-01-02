@@ -9,11 +9,13 @@ import type { MenuItemConstructorOptions } from "electron";
 const env = vi.hoisted(() => ({
   executeCommand: vi.fn(),
   showMessageBox: vi.fn(async () => ({ response: 0 })),
-  dispatch: vi.fn()
+  dispatch: vi.fn(),
+  ensureNextRomSet: vi.fn(async () => true)
 }));
 
 vi.mock("electron", () => ({ dialog: { showMessageBox: env.showMessageBox } }));
 vi.mock("@messaging/MainToIdeMessenger", () => ({ getIdeApi: () => ({ executeCommand: env.executeCommand }) }));
+vi.mock("@main/next-distro/nextModelGate", () => ({ ensureNextRomSet: env.ensureNextRomSet }));
 vi.mock("@main/main-store", () => ({ mainStore: { dispatch: env.dispatch } }));
 
 import type { MachineInfo } from "@common/machines/info-types";
@@ -139,6 +141,22 @@ describe("openRomAnnotations", () => {
     expect(ensureIdeWindow).toHaveBeenCalled();
     expect(env.executeCommand).toHaveBeenCalledWith("rom-ann-open zxnext/nextzxos-2.08/enNextZX.rom -page 3 -create");
     expect(env.showMessageBox).not.toHaveBeenCalled();
+  });
+
+  it("offers the download for a Next ROM whose distribution is not here, and opens nothing when declined", async () => {
+    env.ensureNextRomSet.mockResolvedValueOnce(false);
+    const ensureIdeWindow = vi.fn();
+    await openRomAnnotations({ file: "zxnext/nextzxos-2.10/enNextZX.rom" }, ensureIdeWindow, window);
+    expect(env.ensureNextRomSet).toHaveBeenCalledWith("nextzxos-2.10");
+    expect(ensureIdeWindow).not.toHaveBeenCalled();
+    expect(env.executeCommand).not.toHaveBeenCalled();
+    expect(env.showMessageBox).not.toHaveBeenCalled();
+  });
+
+  it("asks for no download for another machine's ROM", async () => {
+    env.executeCommand.mockResolvedValue({ success: true });
+    await openRomAnnotations({ file: "sp48.rom" }, vi.fn(), window);
+    expect(env.ensureNextRomSet).not.toHaveBeenCalled();
   });
 
   it("says why in a message box when the command fails, with the menu dimmed meanwhile", async () => {

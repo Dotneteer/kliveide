@@ -2098,5 +2098,13 @@
     "placeholders": {
       "bytes": "The number of code bytes sent, e.g. 256"
     }
+  },
+  "commands.romAnn.needsSystemNext": "{rom} is in System/Next with NextZXOS {version}, which is not on this computer.",
+  "@commands.romAnn.needsSystemNext": {
+    "context": "Error of the rom-ann-open and rom-ann-new commands when the user did not download the ZX Spectrum Next's system software. 'System/Next' and 'NextZXOS' are names: keep them.",
+    "placeholders": {
+      "rom": "The ROM's name as typed",
+      "version": "The NextZXOS version, e.g. '2.10a'"
+    }
   }
 }

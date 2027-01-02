@@ -814,11 +814,33 @@
     "context": "Button of the warning a ZX Spectrum Next shows before it boots from an SD card image NextZXOS (the Next's operating system) cannot boot: boots the card as it is.",
     "maxChars": 30
   },
-  "messages.sdCard.deleteDownloaded": "Delete the downloaded {card} SD card? A model that needs it downloads it again.",
-  "@messages.sdCard.deleteDownloaded": {
-    "context": "Confirmation before Klive deletes an SD card it downloaded for a ZX Spectrum Next model.",
+  "messages.sdCard.deleteDistribution": "Delete the downloaded System/Next with {release}? A model that needs it downloads it again. Your SD cards stay.\n\n{file}",
+  "@messages.sdCard.deleteDistribution": {
+    "context": "Confirmation before Klive deletes a download of the ZX Spectrum Next's system software. 'System/Next' is a name: keep it.",
     "placeholders": {
-      "card": "The card's ROM set id, shown verbatim, e.g. 'nextzxos-2.10'"
+      "release": "Shown verbatim, e.g. 'NextZXOS 2.10a'",
+      "file": "The file's full path, on a line of its own"
+    }
+  },
+  "messages.sdCard.deleteOldCards": "Delete the SD cards an earlier Klive downloaded? Klive no longer uses them. The cards your machines use stay.\n\n{files}",
+  "@messages.sdCard.deleteOldCards": {
+    "context": "Confirmation before Klive deletes old ZX Spectrum Next SD card downloads.",
+    "placeholders": {
+      "files": "The files' full paths, one per line"
+    }
+  },
+  "messages.sdCard.notMade": "The SD card of the {model} could not be made.",
+  "@messages.sdCard.notMade": {
+    "context": "Error box when a ZX Spectrum Next model starts for the first time: Klive could not write the model's SD card image.",
+    "placeholders": {
+      "model": "The Next model's name, shown verbatim"
+    }
+  },
+  "messages.sdCard.notMadeDetail": "Check the free disk space. Klive could not write this file:\n\n{file}",
+  "@messages.sdCard.notMadeDetail": {
+    "context": "The detail under 'The SD card of the ... could not be made.'",
+    "placeholders": {
+      "file": "The file's full path"
     }
   },
   "messages.cbmDisk.notD64Title": "The Disk Is No Longer a D64",

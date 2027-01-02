@@ -5,7 +5,8 @@
  * file's pages.
  */
 import { dialog, type BrowserWindow, type MenuItemConstructorOptions } from "electron";
-import { NEXT_ROM_SETS, type NextRomSetId } from "@common/zxnext/romSets";
+import { NEXT_ROM_SETS, nextRomOfPath, type NextRomSetId } from "@common/zxnext/romSets";
+import { ensureNextRomSet } from "@main/next-distro/nextModelGate";
 
 import type { MachineInfo } from "@common/machines/info-types";
 import {
@@ -87,7 +88,9 @@ export function createRomAnnotationsMenu(
 }
 
 /**
- * Opens a ROM file's annotations in the IDE window, and says why in a message box when it cannot.
+ * Opens a ROM file's annotations in the IDE window, and says why in a message box when it cannot. A ZX
+ * Spectrum Next ROM is in the distribution: when that is not on this computer its download is offered first,
+ * and declining it opens nothing.
  * @param ensureIdeWindow Shows the IDE window, where the editor opens
  * @param window The window the message box belongs to
  */
@@ -96,6 +99,8 @@ export async function openRomAnnotations(
   ensureIdeWindow: () => void,
   window: BrowserWindow
 ): Promise<void> {
+  const nextRom = nextRomOfPath(`roms/${entry.file}`);
+  if (nextRom && !(await ensureNextRomSet(nextRom.setId))) return;
   ensureIdeWindow();
   const response = await getIdeApi().executeCommand(romAnnotationOpenCommand(entry));
   if (response.success) return;

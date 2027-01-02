@@ -100,6 +100,5 @@
   "messages.sdCard.check.reset": "Auf Standardkarte zurücksetzen",
   "messages.sdCard.check.useDefault": "Standardkarte verwenden",
   "messages.sdCard.check.select": "Abbild auswählen...",
-  "messages.sdCard.check.continue": "Trotzdem fortfahren",
-  "messages.sdCard.deleteDownloaded": "Die heruntergeladene SD-Karte {card} löschen? Ein Modell, das sie benötigt, lädt sie erneut herunter."
+  "messages.sdCard.check.continue": "Trotzdem fortfahren"
 }

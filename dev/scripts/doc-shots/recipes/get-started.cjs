@@ -84,19 +84,19 @@ async function park(page) {
 const USER_HOME = path.join(require("os").tmpdir(), "klive-get-started-home");
 
 /**
- * The Next SD base cards the app finds: only the default model's (26.11), as the installer carries
- * only that one. The other models' cards are "not on this computer", which opens the download dialog.
+ * The Next distributions the app finds: the ones of the models the recipe runs. The others are "not on this
+ * computer", which opens the download dialog.
  */
-const NEXT_CARDS = path.join(require("os").tmpdir(), "klive-get-started-next-cards");
-function seedNextCards() {
-  const cards = require("../../next-sd/cards.cjs");
-  const base = cards.localBase("nextzxos-26.11");
-  if (!fs.existsSync(base)) throw new Error(`${base} is missing: run npm run next-sd:fetch`);
-  fs.rmSync(NEXT_CARDS, { recursive: true, force: true });
-  fs.mkdirSync(NEXT_CARDS, { recursive: true });
-  fs.symlinkSync(base, path.join(NEXT_CARDS, path.basename(base)));
+const NEXT_IMAGES = path.join(require("os").tmpdir(), "klive-get-started-next-distro");
+function seedNextImages() {
+  const { requiredImage } = require("../../next-distro/images.cjs");
+  fs.rmSync(NEXT_IMAGES, { recursive: true, force: true });
+  fs.mkdirSync(NEXT_IMAGES, { recursive: true });
+  for (const setId of ["nextzxos-2.08", "nextzxos-26.11"]) {
+    fs.symlinkSync(requiredImage(setId), path.join(NEXT_IMAGES, `${setId}.cim`));
+  }
 }
-seedNextCards();
+seedNextImages();
 function seedUserHome() {
   const sd = path.join(USER_HOME, "Klive", "ks2.cim");
   // --- The 2.08 image (`ks2-30201`), fetched by `npm run next-distro:fetch`: the repository carries none
@@ -204,7 +204,7 @@ module.exports = {
     toolPanelHeight: "200px",
     sideBarWidth: "280px",
     userHome: USER_HOME,
-    env: { KLIVE_NEXT_SD_DEV_CARDS: NEXT_CARDS }
+    env: { KLIVE_NEXT_DISTRO_DEV: NEXT_IMAGES }
   },
 
   async run(klive) {
@@ -484,7 +484,7 @@ async function steps(klive) {
       await klive.sleep(500);
       await selector.locator('[data-testid="machine-row-zxnext/ks2-30204"]').dblclick();
       const emu = await klive.emu({ width: 900, height: 640 });
-      await until(emu, () => !!document.querySelector('[data-testid="next-sd-intro"]'), undefined, "the SD card download dialog");
+      await until(emu, () => !!document.querySelector('[data-testid="next-distro-intro"]'), undefined, "the download dialog");
       await park(emu);
       await shot('[role="dialog"]', "get-started/next-sd-download.webp", { displayWidth: 560, page: emu });
       await emu.keyboard.press("Escape");

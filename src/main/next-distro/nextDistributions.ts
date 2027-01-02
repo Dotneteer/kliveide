@@ -77,3 +77,11 @@ export function distributionState(setId: NextRomSetId): NextDistributionState {
 export function readDistributionRom(setId: NextRomSetId, rom: string): Uint8Array {
   return readImageRom(distributionImage(setId), setId, rom);
 }
+
+/** The images on this computer that are the user's, with their sizes; a development run's own are not listed */
+export function userDistributions(): { setId: NextRomSetId; file: string; bytes: number }[] {
+  return (Object.keys(NEXT_ROM_SETS) as NextRomSetId[])
+    .map((setId) => ({ setId, file: imageByLocations(setId, locations(), defaultDistroFolder()) }))
+    .filter(({ file }) => fs.existsSync(file))
+    .map((image) => ({ ...image, bytes: fs.statSync(image.file).size }));
+}
